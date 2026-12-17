@@ -380,7 +380,7 @@ function ubahQtyKeranjang(prodId, delta) {
             data.keranjang.splice(idx, 1);
         }
     }
-    saveData();
+    saveData(true, false);
 }
 
 function ubahCatatanItem(prodId, teks) {
@@ -388,11 +388,11 @@ function ubahCatatanItem(prodId, teks) {
     const item = data.keranjang.find(k => k.prodId === prodId);
     if (item) {
         item.note = teks;
-        saveData();
+        saveData(true, false);
     }
 }
 
-function checkoutPesanan() {
+async function checkoutPesanan() {
     const data = getData();
     if (!data.keranjang || data.keranjang.length === 0) return alert('Pilih minimal 1 menu dulu.');
 
@@ -407,7 +407,7 @@ function checkoutPesanan() {
     const total = subtotal + ongkir;
     const kodeOrder = 'NRN-' + String(Date.now()).slice(-6);
 
-    data.pesanan.unshift({
+    const pesananBaru = {
         id: Date.now(),
         kodeOrder,
         tanggal: new Date().toISOString().split('T')[0],
@@ -423,18 +423,23 @@ function checkoutPesanan() {
         status: 'Menunggu Konfirmasi Pembayaran',
         lunas: false,
         waktuLunas: ''
-    });
+    };
 
+    data.pesanan.unshift(pesananBaru);
     data.keranjang = [];
     if (document.getElementById('order-pelanggan')) document.getElementById('order-pelanggan').value = '';
     if (document.getElementById('order-catatan-umum')) document.getElementById('order-catatan-umum').value = '';
     if (document.getElementById('order-ref-bayar')) document.getElementById('order-ref-bayar').value = '';
-    saveData();
+    saveData(true, false);
+
+    if (typeof kirimPesananKeCloud === 'function') {
+        await kirimPesananKeCloud(pesananBaru, store.activeId);
+    }
+
     alert(`Pesanan ${kodeOrder} dibuat! Pantau status pembayaran di bagian Riwayat & Nota Pesanan.`);
 }
 
-// Pembeli bisa mengonfirmasi pembayaran (QRIS/Transfer/Cash) agar nota terbit; UMKM juga bisa langsung memproses/melunasi
-function konfirmasiPembayaranPembeli(pesananId) {
+async function konfirmasiPembayaranPembeli(pesananId) {
     const data = getData();
     const ps = data.pesanan.find(p => p.id === pesananId);
     if (!ps) return;
@@ -446,18 +451,27 @@ function konfirmasiPembayaranPembeli(pesananId) {
 
     selesaikanPesananDanCatatJurnal(data, ps, 'Dikonfirmasi Pembeli');
     notaAktifId = ps.id;
-    saveData();
+    saveData(true, true);
+
+    if (typeof kirimPesananKeCloud === 'function') {
+        await kirimPesananKeCloud(ps, store.activeId);
+    }
+
     alert(`Pembayaran ${ps.metode} berhasil! Nota pesanan ${ps.kodeOrder} kini sudah tersedia.`);
 }
 
-function prosesPembayaranPesanan(pesananId) {
+async function prosesPembayaranPesanan(pesananId) {
     const data = getData();
     const ps = data.pesanan.find(p => p.id === pesananId);
     if (!ps || ps.lunas) return;
 
     selesaikanPesananDanCatatJurnal(data, ps, 'Disetujui UMKM');
     notaAktifId = ps.id;
-    saveData();
+    saveData(true, true);
+
+    if (typeof kirimPesananKeCloud === 'function') {
+        await kirimPesananKeCloud(ps, store.activeId);
+    }
 }
 
 function selesaikanPesananDanCatatJurnal(data, ps, sumberKonfirmasi) {
