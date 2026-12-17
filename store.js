@@ -1,6 +1,5 @@
 const SHARED_KEY = 'neruna_umkm_v2';
 const AUTH_SESSION_KEY = 'neruna_active_session_v2';
-const BUYER_DEVICE_KEY = 'neruna_buyer_device_id_v1';
 const kanalSinkron = ('BroadcastChannel' in window) ? new BroadcastChannel('neruna_sync_channel') : null;
 
 const EMAILJS_PUBLIC_KEY = 'mLCGUf9uON6DiYKK4';
@@ -13,15 +12,6 @@ if (window.emailjs && EMAILJS_PUBLIC_KEY) {
 
 if (typeof initFirebaseFirestore === 'function') {
     initFirebaseFirestore();
-}
-
-function getBuyerDeviceId() {
-    let deviceId = localStorage.getItem(BUYER_DEVICE_KEY);
-    if (!deviceId) {
-        deviceId = 'buyer_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
-        localStorage.setItem(BUYER_DEVICE_KEY, deviceId);
-    }
-    return deviceId;
 }
 
 async function kirimEmailVerifikasiAsli({ email, namaUsaha, kodeVerifikasi }) {
@@ -215,13 +205,18 @@ function setModeGerbang(mode) {
 }
 
 async function daftarAkunUmkm(e) {
-    e.preventDefault();
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+
     const errEl = document.getElementById('daftar-error');
-    const btnEl = e.target.querySelector('button[type="submit"]');
+    const formEl = (e && e.target) || document.getElementById('form-daftar-umkm');
+    const btnEl = formEl ? formEl.querySelector('button[type="submit"]') : null;
+
     const nama = (document.getElementById('daftar-nama-usaha')?.value || '').trim();
     const email = (document.getElementById('daftar-email')?.value || '').trim().toLowerCase();
     const pass = document.getElementById('daftar-password')?.value || '';
     const konf = document.getElementById('daftar-konfirmasi')?.value || '';
+
+    if (errEl) errEl.classList.add('hidden');
 
     if (!nama || !email) {
         if (errEl) { errEl.innerText = 'Nama usaha dan email wajib diisi.'; errEl.classList.remove('hidden'); }
@@ -236,24 +231,32 @@ async function daftarAkunUmkm(e) {
         return;
     }
 
-    if (errEl) errEl.classList.add('hidden');
-    if (btnEl) { btnEl.disabled = true; btnEl.innerText = 'Mengirim kode ke email...'; }
+    if (btnEl) { btnEl.disabled = true; btnEl.innerText = 'Memproses pendaftaran...'; }
 
     try {
         const pwHash = await hashPassword(pass);
         const kodeBaru = buatKodeVerifikasi();
+        let emailTerkirim = false;
 
-        await kirimEmailVerifikasiAsli({
-            email,
-            namaUsaha: nama,
-            kodeVerifikasi: kodeBaru
-        });
+        try {
+            if (window.emailjs && typeof kirimEmailVerifikasiAsli === 'function') {
+                await kirimEmailVerifikasiAsli({
+                    email,
+                    namaUsaha: nama,
+                    kodeVerifikasi: kodeBaru
+                });
+                emailTerkirim = true;
+            }
+        } catch (mailErr) {
+            console.warn('EmailJS gagal, pakai kode lokal:', mailErr);
+        }
 
         const existingEntry = Object.entries(store.workspaces).find(([, ws]) => ws.email === email);
         if (existingEntry) {
             const [existId, existWs] = existingEntry;
             if (existWs.terverifikasi) {
                 if (errEl) { errEl.innerText = 'Email sudah terdaftar dan terverifikasi. Silakan login.'; errEl.classList.remove('hidden'); }
+                setModeGerbang('login');
                 return;
             }
             existWs.namaUsaha = nama;
@@ -270,12 +273,17 @@ async function daftarAkunUmkm(e) {
             store.pendingVerifId = id;
         }
 
-        modeGerbangAktif = 'verifikasi';
-        saveData();
-        alert(`Kode verifikasi 6 digit telah dikirim ke ${email}. Silakan cek kotak masuk atau folder Spam.`);
+        saveData(true, false);
+        setModeGerbang('verifikasi');
+
+        if (emailTerkirim) {
+            alert(`Kode verifikasi 6 digit telah dikirim ke ${email}. Cek Inbox atau Spam.`);
+        } else {
+            alert(`Pendaftaran tersimpan! Layanan email sedang tidak aktif, gunakan kode verifikasi ini: ${kodeBaru}`);
+        }
     } catch (err) {
         if (errEl) {
-            errEl.innerText = 'Gagal mengirim email verifikasi: ' + (err?.message || 'Cek konfigurasi EmailJS.');
+            errEl.innerText = 'Terjadi kendala saat mendaftar: ' + (err?.message || 'Coba muat ulang halaman.');
             errEl.classList.remove('hidden');
         }
     } finally {
@@ -535,11 +543,4 @@ function switchTab(tab) {
     toggleMenuDrawer(false);
 }
 
-function switchLaporanSub(subId) {
-    document.querySelectorAll('.sublap-panel').forEach(el => el.classList.add('hidden'));
-    const panel = document.getElementById('sublap-' + subId);
-    if (panel) panel.classList.remove('hidden');
-
-    document.querySelectorAll('.sublap-btn').forEach(btn => {
-        btn.classList.remove('bg-[#640a0a]', 'text-white');
-    
+function switchLaporanSub(s
