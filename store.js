@@ -1,38 +1,13 @@
 const SHARED_KEY = 'neruna_umkm_v2';
 const AUTH_SESSION_KEY = 'neruna_active_session_v2';
-const BUYER_DEVICE_KEY = 'neruna_buyer_device_id_v1';
 const kanalSinkron = ('BroadcastChannel' in window) ? new BroadcastChannel('neruna_sync_channel') : null;
 
-const EMAILJS_PUBLIC_KEY = 'mLCGUf9uON6DiYKK4';
+const EMAILJS_PUBLIC_KEY = '0XrOwvz7BRHTKax-0';
 const EMAILJS_SERVICE_ID = 'service_gqryds6';
 const EMAILJS_TEMPLATE_ID = 'template_3ybqvle';
 
-function salinObjekAman(obj) {
-    if (typeof structuredClone === 'function') {
-        try {
-            return structuredClone(obj);
-        } catch (_) {}
-    }
-    return JSON.parse(JSON.stringify(obj));
-}
-
 if (window.emailjs && EMAILJS_PUBLIC_KEY) {
-    try {
-        emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
-    } catch (_) {}
-}
-
-if (typeof initFirebaseFirestore === 'function') {
-    initFirebaseFirestore();
-}
-
-function getBuyerDeviceId() {
-    let deviceId = localStorage.getItem(BUYER_DEVICE_KEY);
-    if (!deviceId) {
-        deviceId = 'buyer_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
-        localStorage.setItem(BUYER_DEVICE_KEY, deviceId);
-    }
-    return deviceId;
+    emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
 }
 
 async function kirimEmailVerifikasiAsli({ email, namaUsaha, kodeVerifikasi }) {
@@ -91,14 +66,9 @@ const defaultSharedStore = {
     }
 };
 
-let store;
-try {
-    store = JSON.parse(localStorage.getItem(SHARED_KEY)) || salinObjekAman(defaultSharedStore);
-} catch (_) {
-    store = salinObjekAman(defaultSharedStore);
-}
+let store = JSON.parse(localStorage.getItem(SHARED_KEY)) || structuredClone(defaultSharedStore);
 if (!store.workspaces || !store.workspaces[store.activeId]) {
-    store = salinObjekAman(defaultSharedStore);
+    store = structuredClone(defaultSharedStore);
 }
 
 let modeGerbangAktif = 'login';
@@ -138,73 +108,6 @@ function getKatalogPublik(data) {
         hargaJual: Number(p.hargaJual) || 0,
         stok: Number(p.stok) || 0
     }));
-}
-
-async function sinkronkanWorkspaceKeCloud(wsId = store.activeId) {
-    if (!dbFirestore) return;
-    const ws = getData(wsId);
-    const payload = {
-        namaUsaha: ws.namaUsaha || 'NERUNA',
-        email: ws.email || '',
-        passwordHash: ws.passwordHash || '',
-        terverifikasi: Boolean(ws.terverifikasi),
-        infoBayar: ws.infoBayar || {},
-        bahan: ws.bahan || [],
-        produk: ws.produk || [],
-        aset: ws.aset || [],
-        transaksi: ws.transaksi || [],
-        updatedAt: new Date().toISOString()
-    };
-    try {
-        await dbFirestore.collection('workspaces').doc(wsId).set(payload, { merge: true });
-    } catch (err) {
-        console.warn('Gagal sinkron workspace ke Firestore:', err);
-    }
-}
-
-async function kirimPesananKeCloud(ps, wsId = store.activeId) {
-    if (!dbFirestore || !ps) return;
-    try {
-        await dbFirestore.collection('orders').doc(String(ps.id)).set({
-            ...ps,
-            workspaceId: wsId,
-            updatedAt: new Date().toISOString()
-        }, { merge: true });
-    } catch (err) {
-        console.warn('Gagal kirim pesanan ke Firestore:', err);
-    }
-}
-
-function mulaiListenerFirestore(wsId = store.activeId) {
-    if (!dbFirestore) return;
-    if (typeof unsubscribeWorkspace === 'function') unsubscribeWorkspace();
-    if (typeof unsubscribeOrders === 'function') unsubscribeOrders();
-
-    unsubscribeWorkspace = dbFirestore.collection('workspaces').doc(wsId).onSnapshot((doc) => {
-        if (!doc.exists) return;
-        const cloudWs = doc.data();
-        const localWs = getData(wsId);
-        store.workspaces[wsId] = {
-            ...localWs,
-            ...cloudWs,
-            pesanan: localWs.pesanan || [],
-            keranjang: localWs.keranjang || []
-        };
-        localStorage.setItem(SHARED_KEY, JSON.stringify(store));
-        if (typeof renderAll === 'function') renderAll();
-    });
-
-    unsubscribeOrders = dbFirestore.collection('orders')
-        .where('workspaceId', '==', wsId)
-        .onSnapshot((snap) => {
-            const daftar = [];
-            snap.forEach((d) => daftar.push(d.data()));
-            daftar.sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
-            const localWs = getData(wsId);
-            localWs.pesanan = daftar;
-            localStorage.setItem(SHARED_KEY, JSON.stringify(store));
-            if (typeof renderAll === 'function') renderAll();
-        });
 }
 
 function isPortalUmkmTerbuka(wsId = store.activeId) {
@@ -362,24 +265,7 @@ async function loginPortalUmkm(e) {
     const emailInput = (document.getElementById('umkm-login-email')?.value || '').trim().toLowerCase();
     const passInput = document.getElementById('umkm-login-password')?.value || '';
 
-    let found = Object.entries(store.workspaces).find(([, ws]) => ws.email === emailInput);
-
-    if (!found && dbFirestore) {
-        try {
-            const snap = await dbFirestore.collection('workspaces').where('email', '==', emailInput).limit(1).get();
-            if (!snap.empty) {
-                const docSnap = snap.docs[0];
-                store.workspaces[docSnap.id] = {
-                    ...buatUsahaKosong('', '', '', false),
-                    ...docSnap.data()
-                };
-                found = [docSnap.id, store.workspaces[docSnap.id]];
-            }
-        } catch (err) {
-            console.warn('Gagal cek akun di Firestore:', err);
-        }
-    }
-
+    const found = Object.entries(store.workspaces).find(([, ws]) => ws.email === emailInput);
     if (!found) {
         if (errEl) { errEl.innerText = 'Email belum terdaftar. Silakan daftar terlebih dahulu.'; errEl.classList.remove('hidden'); }
         return;
@@ -402,7 +288,6 @@ async function loginPortalUmkm(e) {
         sessionStorage.setItem(AUTH_SESSION_KEY, wsId);
         if (errEl) errEl.classList.add('hidden');
         if (document.getElementById('umkm-login-password')) document.getElementById('umkm-login-password').value = '';
-        mulaiListenerFirestore(wsId);
         perbaruiStatusGerbangUmkm();
         if (typeof renderAll === 'function') renderAll();
     } else if (errEl) {
@@ -472,11 +357,8 @@ function perbaruiStatusGerbangUmkm() {
     });
 }
 
-function saveData(broadcast = true, syncCloud = true) {
+function saveData(broadcast = true) {
     localStorage.setItem(SHARED_KEY, JSON.stringify(store));
-    if (syncCloud && dbFirestore) {
-        sinkronkanWorkspaceKeCloud(store.activeId);
-    }
     if (broadcast && kanalSinkron) {
         kanalSinkron.postMessage({ type: 'UPDATE_STORE' });
     }
@@ -485,18 +367,14 @@ function saveData(broadcast = true, syncCloud = true) {
 
 window.addEventListener('storage', (e) => {
     if (e.key === SHARED_KEY && e.newValue) {
-        try {
-            store = JSON.parse(e.newValue);
-        } catch (_) {}
+        store = JSON.parse(e.newValue);
         if (typeof renderAll === 'function') renderAll();
     }
 });
 
 if (kanalSinkron) {
     kanalSinkron.onmessage = () => {
-        try {
-            store = JSON.parse(localStorage.getItem(SHARED_KEY)) || store;
-        } catch (_) {}
+        store = JSON.parse(localStorage.getItem(SHARED_KEY)) || store;
         if (typeof renderAll === 'function') renderAll();
     };
 }
@@ -504,7 +382,6 @@ if (kanalSinkron) {
 function gantiWorkspace(id) {
     if (store.workspaces[id] && id === sessionStorage.getItem(AUTH_SESSION_KEY)) {
         store.activeId = id;
-        mulaiListenerFirestore(id);
         saveData();
     }
 }
@@ -517,6 +394,7 @@ function formatRupiah(num) {
     }).format(num || 0);
 }
 
+// Menu garis tiga (hamburger) di pojok
 function toggleMenuDrawer(forceState = null) {
     const drawer = document.getElementById('nav-drawer');
     const backdrop = document.getElementById('nav-drawer-backdrop');
@@ -551,4 +429,103 @@ function switchTab(tab) {
         laporan: 'Laporan Keuangan'
     };
     const titleEl = document.getElementById('page-title');
-    if (titleEl && titles[tab]) titleEl.innerText = tit
+    if (titleEl && titles[tab]) titleEl.innerText = titles[tab];
+    toggleMenuDrawer(false);
+}
+
+function switchLaporanSub(subId) {
+    document.querySelectorAll('.sublap-panel').forEach(el => el.classList.add('hidden'));
+    const panel = document.getElementById('sublap-' + subId);
+    if (panel) panel.classList.remove('hidden');
+
+    document.querySelectorAll('.sublap-btn').forEach(btn => {
+        btn.classList.remove('bg-[#640a0a]', 'text-white');
+        btn.classList.add('bg-white', 'border', 'border-[#640a0a]/20', 'text-[#6a3742]');
+    });
+    const active = document.getElementById('subbtn-' + subId);
+    if (active) {
+        active.classList.remove('bg-white', 'border', 'border-[#640a0a]/20', 'text-[#6a3742]');
+        active.classList.add('bg-[#640a0a]', 'text-white');
+    }
+}
+
+function simpanNamaUsaha(inputId = 'nama-usaha') {
+    const data = getData();
+    const el = document.getElementById(inputId);
+    if (el) {
+        data.namaUsaha = el.value.trim();
+        if (!data.infoBayar.bankAtasNama) data.infoBayar.bankAtasNama = data.namaUsaha;
+        saveData();
+    }
+}
+
+function simpanInfoPembayaran(e) {
+    if (e) e.preventDefault();
+    const data = getData();
+    data.infoBayar.bankNama = (document.getElementById('bayar-bank-nama')?.value || 'BCA').trim();
+    data.infoBayar.bankNoRek = (document.getElementById('bayar-bank-rek')?.value || '').trim();
+    data.infoBayar.bankAtasNama = (document.getElementById('bayar-bank-an')?.value || data.namaUsaha || 'NERUNA').trim();
+    data.infoBayar.qrisLabel = (document.getElementById('bayar-qris-label')?.value || 'QRIS NERUNA').trim();
+    saveData();
+    alert('Info rekening & QRIS berhasil disimpan.');
+}
+
+function prosesFotoQris(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const maxW = 480;
+            const scale = Math.min(1, maxW / img.width);
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const data = getData();
+            data.infoBayar.qrisGambar = canvas.toDataURL('image/jpeg', 0.82);
+            saveData();
+        };
+        img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+function catatModalAwal() {
+    const nominal = Number(prompt('Masukkan nominal setoran modal (Rp):') || 0);
+    if (nominal <= 0) return;
+    const metode = prompt('Metode setoran (ketik "Bank" untuk transfer/QRIS, atau biarkan kosong untuk Kas Tunai):', 'Kas (Tunai)');
+    const data = getData();
+    data.transaksi.unshift({
+        id: Date.now(),
+        tanggal: new Date().toISOString().split('T')[0],
+        jenis: 'modal',
+        metode: (metode || '').toLowerCase().includes('bank') ? 'Bank / Transfer / QRIS' : 'Kas (Tunai)',
+        akun: 'Modal Pemilik',
+        keterangan: 'Setoran Modal Usaha',
+        nominal,
+        hppTotal: 0
+    });
+    saveData();
+}
+
+function tambahPengeluaranAkun(e) {
+    e.preventDefault();
+    const data = getData();
+    const tanggal = document.getElementById('pengeluaran-tanggal')?.value || new Date().toISOString().split('T')[0];
+    const akun = document.getElementById('pengeluaran-akun')?.value || 'Beban Operasional';
+    const metode = document.getElementById('pengeluaran-metode')?.value || 'Kas (Tunai)';
+    const nominal = Number(document.getElementById('pengeluaran-nominal')?.value) || 0;
+    const keterangan = (document.getElementById('pengeluaran-ket')?.value || '').trim() || akun;
+
+    if (nominal <= 0) return alert('Nominal pengeluaran harus lebih dari 0.');
+
+    let jenis = 'beban';
+    if (akun === 'Persediaan Bahan Baku') jenis = 'pembelian_bahan';
+    else if (akun === 'Prive Pemilik') jenis = 'prive';
+
+    data.transaksi.unshift({
+        id: Date.now(),
+  
