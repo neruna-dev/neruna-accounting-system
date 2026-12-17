@@ -1,5 +1,6 @@
 const SHARED_KEY = 'neruna_umkm_v2';
 const AUTH_SESSION_KEY = 'neruna_active_session_v2';
+const BUYER_DEVICE_KEY = 'neruna_buyer_device_id_v1';
 const kanalSinkron = ('BroadcastChannel' in window) ? new BroadcastChannel('neruna_sync_channel') : null;
 
 const EMAILJS_PUBLIC_KEY = 'mLCGUf9uON6DiYKK4';
@@ -12,6 +13,15 @@ if (window.emailjs && EMAILJS_PUBLIC_KEY) {
 
 if (typeof initFirebaseFirestore === 'function') {
     initFirebaseFirestore();
+}
+
+function getBuyerDeviceId() {
+    let deviceId = localStorage.getItem(BUYER_DEVICE_KEY);
+    if (!deviceId) {
+        deviceId = 'buyer_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
+        localStorage.setItem(BUYER_DEVICE_KEY, deviceId);
+    }
+    return deviceId;
 }
 
 async function kirimEmailVerifikasiAsli({ email, namaUsaha, kodeVerifikasi }) {
@@ -532,164 +542,4 @@ function switchLaporanSub(subId) {
 
     document.querySelectorAll('.sublap-btn').forEach(btn => {
         btn.classList.remove('bg-[#640a0a]', 'text-white');
-        btn.classList.add('bg-white', 'border', 'border-[#640a0a]/20', 'text-[#6a3742]');
-    });
-    const active = document.getElementById('subbtn-' + subId);
-    if (active) {
-        active.classList.remove('bg-white', 'border', 'border-[#640a0a]/20', 'text-[#6a3742]');
-        active.classList.add('bg-[#640a0a]', 'text-white');
-    }
-}
-
-function simpanNamaUsaha(inputId = 'nama-usaha') {
-    const data = getData();
-    const el = document.getElementById(inputId);
-    if (el) {
-        data.namaUsaha = el.value.trim();
-        if (!data.infoBayar.bankAtasNama) data.infoBayar.bankAtasNama = data.namaUsaha;
-        saveData();
-    }
-}
-
-function simpanInfoPembayaran(e) {
-    if (e) e.preventDefault();
-    const data = getData();
-    data.infoBayar.bankNama = (document.getElementById('bayar-bank-nama')?.value || 'BCA').trim();
-    data.infoBayar.bankNoRek = (document.getElementById('bayar-bank-rek')?.value || '').trim();
-    data.infoBayar.bankAtasNama = (document.getElementById('bayar-bank-an')?.value || data.namaUsaha || 'NERUNA').trim();
-    data.infoBayar.qrisLabel = (document.getElementById('bayar-qris-label')?.value || 'QRIS NERUNA').trim();
-    saveData();
-    alert('Info rekening & QRIS berhasil disimpan.');
-}
-
-function prosesFotoQris(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-            const canvas = document.createElement('canvas');
-            const maxW = 480;
-            const scale = Math.min(1, maxW / img.width);
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            const data = getData();
-            data.infoBayar.qrisGambar = canvas.toDataURL('image/jpeg', 0.82);
-            saveData();
-        };
-        img.src = reader.result;
-    };
-    reader.readAsDataURL(file);
-}
-
-function catatModalAwal() {
-    const nominal = Number(prompt('Masukkan nominal setoran modal (Rp):') || 0);
-    if (nominal <= 0) return;
-    const metode = prompt('Metode setoran (ketik "Bank" untuk transfer/QRIS, atau biarkan kosong untuk Kas Tunai):', 'Kas (Tunai)');
-    const data = getData();
-    data.transaksi.unshift({
-        id: Date.now(),
-        tanggal: new Date().toISOString().split('T')[0],
-        jenis: 'modal',
-        metode: (metode || '').toLowerCase().includes('bank') ? 'Bank / Transfer / QRIS' : 'Kas (Tunai)',
-        akun: 'Modal Pemilik',
-        keterangan: 'Setoran Modal Usaha',
-        nominal,
-        hppTotal: 0
-    });
-    saveData();
-}
-
-function tambahPengeluaranAkun(e) {
-    e.preventDefault();
-    const data = getData();
-    const tanggal = document.getElementById('pengeluaran-tanggal')?.value || new Date().toISOString().split('T')[0];
-    const akun = document.getElementById('pengeluaran-akun')?.value || 'Beban Operasional';
-    const metode = document.getElementById('pengeluaran-metode')?.value || 'Kas (Tunai)';
-    const nominal = Number(document.getElementById('pengeluaran-nominal')?.value) || 0;
-    const keterangan = (document.getElementById('pengeluaran-ket')?.value || '').trim() || akun;
-
-    if (nominal <= 0) return alert('Nominal pengeluaran harus lebih dari 0.');
-
-    let jenis = 'beban';
-    if (akun === 'Persediaan Bahan Baku') jenis = 'pembelian_bahan';
-    else if (akun === 'Prive Pemilik') jenis = 'prive';
-
-    data.transaksi.unshift({
-        id: Date.now(),
-        tanggal,
-        jenis,
-        metode,
-        akun,
-        keterangan,
-        nominal,
-        hppTotal: 0
-    });
-
-    if (document.getElementById('pengeluaran-nominal')) document.getElementById('pengeluaran-nominal').value = 0;
-    if (document.getElementById('pengeluaran-ket')) document.getElementById('pengeluaran-ket').value = '';
-    saveData();
-}
-
-function exportData() {
-    const data = getData();
-    const slug = (data.namaUsaha || 'neruna-usaha').toLowerCase().replace(/\s+/g, '-');
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${slug}-neruna.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-}
-
-function importData(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-        try {
-            const parsed = JSON.parse(reader.result);
-            if (parsed && Array.isArray(parsed.transaksi)) {
-                const current = getData();
-                store.workspaces[store.activeId] = {
-                    namaUsaha: parsed.namaUsaha || current.namaUsaha || '',
-                    email: current.email,
-                    passwordHash: current.passwordHash,
-                    terverifikasi: current.terverifikasi,
-                    kodeVerifikasi: '',
-                    infoBayar: parsed.infoBayar || current.infoBayar,
-                    bahan: Array.isArray(parsed.bahan) ? parsed.bahan : [],
-                    produk: Array.isArray(parsed.produk) ? parsed.produk : [],
-                    aset: Array.isArray(parsed.aset) ? parsed.aset : [],
-                    pesanan: Array.isArray(parsed.pesanan) ? parsed.pesanan : [],
-                    transaksi: parsed.transaksi,
-                    keranjang: []
-                };
-                saveData();
-            }
-        } catch {
-            alert('Berkas cadangan tidak sesuai format.');
-        }
-    };
-    reader.readAsText(file);
-    e.target.value = '';
-}
-
-function resetWorkspaceAktif() {
-    const data = getData();
-    const nama = data.namaUsaha || '';
-    const email = data.email;
-    const passwordHash = data.passwordHash;
-    const terverifikasi = data.terverifikasi;
-    const infoBayar = structuredClone(data.infoBayar);
-    if (!confirm('Kosongkan seluruh data transaksi, stok, dan menu pada ruang usaha ini? (Akun & login tetap dipertahankan)')) return;
-    store.workspaces[store.activeId] = buatUsahaKosong(nama, email, passwordHash, terverifikasi);
-    store.workspaces[store.activeId].infoBayar = infoBayar;
-    saveData();
-}
-
-mulaiListenerFirestore(store.activeId);
+    
