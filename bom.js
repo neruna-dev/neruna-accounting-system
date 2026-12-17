@@ -1,5 +1,25 @@
 let draftResep = [];
 let draftFotoProduk = '';
+let modalEditProdId = null;
+let modalEditFotoData = '';
+
+function kompresGambarDataUrl(file, maxW, quality, callback) {
+    const reader = new FileReader();
+    reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(1, maxW / img.width);
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            callback(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+}
 
 function prosesFotoProduk(e) {
     const file = e.target.files[0];
@@ -7,22 +27,22 @@ function prosesFotoProduk(e) {
         draftFotoProduk = '';
         return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-            const canvas = document.createElement('canvas');
-            const maxW = 420;
-            const scale = Math.min(1, maxW / img.width);
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            draftFotoProduk = canvas.toDataURL('image/jpeg', 0.78);
-        };
-        img.src = reader.result;
-    };
-    reader.readAsDataURL(file);
+    kompresGambarDataUrl(file, 420, 0.78, (dataUrl) => {
+        draftFotoProduk = dataUrl;
+    });
+}
+
+function prosesFotoEditProduk(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    kompresGambarDataUrl(file, 420, 0.78, (dataUrl) => {
+        modalEditFotoData = dataUrl;
+        const prev = document.getElementById('edit-prod-foto-preview');
+        if (prev) {
+            prev.src = dataUrl;
+            prev.classList.remove('hidden');
+        }
+    });
 }
 
 function tambahBahanBaku(e) {
@@ -183,36 +203,85 @@ function editProdukKatalog(prodId) {
     const prod = data.produk.find(p => p.id === prodId);
     if (!prod) return;
 
-    const namaBaru = prompt('Nama menu:', prod.nama);
-    if (namaBaru === null || !namaBaru.trim()) return;
+    modalEditProdId = prodId;
+    modalEditFotoData = prod.foto || '';
 
-    const hargaInput = prompt('Harga jual per unit (Rp):', prod.hargaJual);
-    if (hargaInput === null) return;
-    const hargaBaru = Number(hargaInput);
-    if (Number.isNaN(hargaBaru) || hargaBaru < 0) return;
+    const modal = document.getElementById('modal-edit-produk');
+    if (!modal) {
+        const namaBaru = prompt('Nama menu:', prod.nama);
+        if (namaBaru === null || !namaBaru.trim()) return;
+        const hargaBaru = Number(prompt('Harga jual per unit (Rp):', prod.hargaJual) ?? prod.hargaJual);
+        const hppBaru = Number(prompt('HPP / biaya modal per unit (Rp):', prod.hppUnit || 0) ?? (prod.hppUnit || 0));
+        const stokBaru = Number(prompt('Jumlah stok menu:', prod.stok || 0) ?? (prod.stok || 0));
+        const badgeBaru = prompt('Badge:', prod.badge || '') ?? prod.badge;
+        const descBaru = prompt('Deskripsi:', prod.deskripsi || '') ?? prod.deskripsi;
 
-    const hppInput = prompt('HPP / biaya modal per unit (Rp):', prod.hppUnit || 0);
-    if (hppInput === null) return;
-    const hppBaru = Number(hppInput);
-    if (Number.isNaN(hppBaru) || hppBaru < 0) return;
+        prod.nama = namaBaru.trim();
+        prod.hargaJual = Math.max(0, hargaBaru);
+        prod.hppUnit = Math.max(0, hppBaru);
+        prod.stok = Math.max(0, stokBaru);
+        prod.badge = (badgeBaru || '').trim();
+        prod.deskripsi = (descBaru || '').trim();
+        saveData();
+        return;
+    }
 
-    const stokInput = prompt('Jumlah stok menu:', prod.stok || 0);
-    if (stokInput === null) return;
-    const stokBaru = Number(stokInput);
-    if (Number.isNaN(stokBaru) || stokBaru < 0) return;
+    document.getElementById('edit-prod-nama').value = prod.nama || '';
+    document.getElementById('edit-prod-harga').value = prod.hargaJual || 0;
+    document.getElementById('edit-prod-hpp').value = prod.hppUnit || 0;
+    document.getElementById('edit-prod-stok').value = prod.stok ?? 0;
+    document.getElementById('edit-prod-badge').value = prod.badge || '';
+    document.getElementById('edit-prod-desc').value = prod.deskripsi || '';
+    const fileInput = document.getElementById('edit-prod-foto');
+    if (fileInput) fileInput.value = '';
 
-    const badgeBaru = prompt('Label badge (Best Seller, Favorit, Baru, atau kosongkan):', prod.badge || '');
-    if (badgeBaru === null) return;
+    const prev = document.getElementById('edit-prod-foto-preview');
+    if (prev) {
+        if (modalEditFotoData) {
+            prev.src = modalEditFotoData;
+            prev.classList.remove('hidden');
+        } else {
+            prev.src = '';
+            prev.classList.add('hidden');
+        }
+    }
 
-    const descBaru = prompt('Deskripsi singkat menu:', prod.deskripsi || '');
-    if (descBaru === null) return;
+    modal.classList.remove('hidden');
+}
 
-    prod.nama = namaBaru.trim();
-    prod.hargaJual = hargaBaru;
-    prod.hppUnit = hppBaru;
-    prod.stok = stokBaru;
-    prod.badge = badgeBaru.trim();
-    prod.deskripsi = descBaru.trim();
+function tutupModalEditProduk() {
+    modalEditProdId = null;
+    modalEditFotoData = '';
+    const modal = document.getElementById('modal-edit-produk');
+    if (modal) modal.classList.add('hidden');
+}
+
+function simpanEditProdukModal(e) {
+    if (e) e.preventDefault();
+    if (modalEditProdId === null) return;
+    const data = getData();
+    const prod = data.produk.find(p => p.id === modalEditProdId);
+    if (!prod) return tutupModalEditProduk();
+
+    const namaBaru = (document.getElementById('edit-prod-nama')?.value || '').trim();
+    if (!namaBaru) return alert('Nama menu wajib diisi.');
+
+    prod.nama = namaBaru;
+    prod.hargaJual = Math.max(0, Number(document.getElementById('edit-prod-harga')?.value) || 0);
+    prod.hppUnit = Math.max(0, Number(document.getElementById('edit-prod-hpp')?.value) || 0);
+    prod.stok = Math.max(0, Number(document.getElementById('edit-prod-stok')?.value) || 0);
+    prod.badge = (document.getElementById('edit-prod-badge')?.value || '').trim();
+    prod.deskripsi = (document.getElementById('edit-prod-desc')?.value || '').trim();
+    prod.foto = modalEditFotoData || '';
+
+    data.keranjang = (data.keranjang || []).map(k => {
+        if (k.prodId === prod.id) {
+            return { ...k, nama: prod.nama, hargaJual: prod.hargaJual };
+        }
+        return k;
+    });
+
+    tutupModalEditProduk();
     saveData();
 }
 
@@ -356,7 +425,7 @@ function toggleOngkirOrder() {
 }
 
 function toggleInfoBayarOrder() {
-    const metode = document.getElementById('order-metode')?.value || 'Kas (Tunai)';
+    const metode = document.getElementById('order-metode')?.value || 'Cash (Tunai)';
     const boxQris = document.getElementById('box-bayar-qris');
     const boxTf = document.getElementById('box-bayar-tf');
     const boxCash = document.getElementById('box-bayar-cash');
@@ -425,6 +494,7 @@ async function checkoutPesanan() {
         waktuLunas: ''
     };
 
+    simpanBuyerOrderCode(kodeOrder);
     data.pesanan.unshift(pesananBaru);
     data.keranjang = [];
     if (document.getElementById('order-pelanggan')) document.getElementById('order-pelanggan').value = '';
@@ -436,7 +506,7 @@ async function checkoutPesanan() {
         await kirimPesananKeCloud(pesananBaru, store.activeId);
     }
 
-    alert(`Pesanan ${kodeOrder} dibuat! Pantau status pembayaran di bagian Riwayat & Nota Pesanan.`);
+    alert(`Pesanan ${kodeOrder} dibuat! Silakan lakukan pembayaran ${metode} lalu klik Konfirmasi Bayar.`);
 }
 
 async function konfirmasiPembayaranPembeli(pesananId) {
@@ -457,7 +527,7 @@ async function konfirmasiPembayaranPembeli(pesananId) {
         await kirimPesananKeCloud(ps, store.activeId);
     }
 
-    alert(`Pembayaran ${ps.metode} berhasil! Nota pesanan ${ps.kodeOrder} kini sudah tersedia.`);
+    alert(`Pembayaran ${ps.metode} berhasil! Nota pesanan ${ps.kodeOrder} kini sudah terbit.`);
 }
 
 async function prosesPembayaranPesanan(pesananId) {
@@ -479,40 +549,4 @@ function selesaikanPesananDanCatatJurnal(data, ps, sumberKonfirmasi) {
     ps.items.forEach(it => {
         const prod = data.produk.find(p => p.id === it.prodId);
         if (prod) {
-            if ((prod.stok || 0) >= it.qty) {
-                prod.stok = Number(prod.stok) - it.qty;
-            }
-            hppPesanan += (Number(prod.hppUnit) || 0) * it.qty;
-        }
-    });
-
-    ps.lunas = true;
-    ps.status = 'Lunas • Nota Terbit';
-    ps.waktuLunas = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-    ps.sumberKonfirmasi = sumberKonfirmasi;
-
-    const isBank = (ps.metode || '').toLowerCase().includes('qris') || (ps.metode || '').toLowerCase().includes('transfer');
-    const metodeJurnal = isBank ? 'Bank / Transfer / QRIS' : 'Kas (Tunai)';
-    const detailItem = ps.items.map(i => `${i.nama} x${i.qty}${i.note ? ` [${i.note}]` : ''}`).join(', ');
-
-    data.transaksi.unshift({
-        id: Date.now(),
-        tanggal: ps.tanggal,
-        jenis: 'penjualan',
-        metode: metodeJurnal,
-        akun: 'Pendapatan Penjualan',
-        keterangan: `Order ${ps.kodeOrder || ''} (${ps.pelanggan}, ${ps.metode}) — ${detailItem}`,
-        nominal: ps.total,
-        hppTotal: hppPesanan
-    });
-}
-
-function bukaNotaPesanan(pesananId) {
-    notaAktifId = pesananId;
-    renderAll();
-}
-
-function tutupNotaPesanan() {
-    notaAktifId = null;
-    renderAll();
-}
+      
