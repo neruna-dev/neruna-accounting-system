@@ -1,45 +1,43 @@
 const SHARED_KEY = 'neruna_umkm_v2';
 const AUTH_SESSION_KEY = 'neruna_active_session_v2';
-const BUYER_ORDERS_KEY = 'neruna_buyer_order_codes_v2';
+const BUYER_DEVICE_KEY = 'neruna_buyer_device_id_v1';
 const kanalSinkron = ('BroadcastChannel' in window) ? new BroadcastChannel('neruna_sync_channel') : null;
 
 const EMAILJS_PUBLIC_KEY = 'mLCGUf9uON6DiYKK4';
 const EMAILJS_SERVICE_ID = 'service_gqryds6';
 const EMAILJS_TEMPLATE_ID = 'template_3ybqvle';
 
+function salinObjekAman(obj) {
+    if (typeof structuredClone === 'function') {
+        try {
+            return structuredClone(obj);
+        } catch (_) {}
+    }
+    return JSON.parse(JSON.stringify(obj));
+}
+
 if (window.emailjs && EMAILJS_PUBLIC_KEY) {
     try {
         emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
-    } catch (e) {
-        console.warn('EmailJS init dilewati:', e);
-    }
+    } catch (_) {}
 }
 
 if (typeof initFirebaseFirestore === 'function') {
     initFirebaseFirestore();
 }
 
-function getBuyerOrderCodes() {
-    try {
-        const arr = JSON.parse(localStorage.getItem(BUYER_ORDERS_KEY) || '[]');
-        return Array.isArray(arr) ? arr : [];
-    } catch {
-        return [];
+function getBuyerDeviceId() {
+    let deviceId = localStorage.getItem(BUYER_DEVICE_KEY);
+    if (!deviceId) {
+        deviceId = 'buyer_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
+        localStorage.setItem(BUYER_DEVICE_KEY, deviceId);
     }
-}
-
-function simpanBuyerOrderCode(kode) {
-    if (!kode) return;
-    const list = getBuyerOrderCodes();
-    if (!list.includes(kode)) {
-        list.unshift(kode);
-        localStorage.setItem(BUYER_ORDERS_KEY, JSON.stringify(list.slice(0, 50)));
-    }
+    return deviceId;
 }
 
 async function kirimEmailVerifikasiAsli({ email, namaUsaha, kodeVerifikasi }) {
     if (!window.emailjs) {
-        throw new Error('SDK EmailJS belum termuat.');
+        throw new Error('SDK EmailJS belum termuat. Periksa koneksi internet dan tag script EmailJS.');
     }
     return await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
         to_email: email,
@@ -95,12 +93,12 @@ const defaultSharedStore = {
 
 let store;
 try {
-    store = JSON.parse(localStorage.getItem(SHARED_KEY)) || structuredClone(defaultSharedStore);
-} catch {
-    store = structuredClone(defaultSharedStore);
+    store = JSON.parse(localStorage.getItem(SHARED_KEY)) || salinObjekAman(defaultSharedStore);
+} catch (_) {
+    store = salinObjekAman(defaultSharedStore);
 }
 if (!store.workspaces || !store.workspaces[store.activeId]) {
-    store = structuredClone(defaultSharedStore);
+    store = salinObjekAman(defaultSharedStore);
 }
 
 let modeGerbangAktif = 'login';
@@ -217,22 +215,29 @@ function isPortalUmkmTerbuka(wsId = store.activeId) {
 
 function setModeGerbang(mode) {
     modeGerbangAktif = mode;
+    ['login', 'daftar', 'verifikasi'].forEach(m => {
+        const btn = document.getElementById('tab-auth-' + m);
+        const panel = document.getElementById('panel-auth-' + m);
+        if (btn) {
+            const aktif = m === mode;
+            btn.classList.toggle('bg-[#640a0a]', aktif);
+            btn.classList.toggle('text-white', aktif);
+            btn.classList.toggle('bg-[#F7E8EA]', !aktif);
+            btn.classList.toggle('text-[#640a0a]', !aktif);
+        }
+        if (panel) panel.classList.toggle('hidden', m !== mode);
+    });
     perbaruiStatusGerbangUmkm();
 }
 
 async function daftarAkunUmkm(e) {
-    if (e && typeof e.preventDefault === 'function') e.preventDefault();
-
+    e.preventDefault();
     const errEl = document.getElementById('daftar-error');
-    const formEl = (e && e.target) || document.getElementById('form-daftar-umkm');
-    const btnEl = formEl ? formEl.querySelector('button[type="submit"]') : null;
-
+    const btnEl = e.target.querySelector('button[type="submit"]');
     const nama = (document.getElementById('daftar-nama-usaha')?.value || '').trim();
     const email = (document.getElementById('daftar-email')?.value || '').trim().toLowerCase();
     const pass = document.getElementById('daftar-password')?.value || '';
     const konf = document.getElementById('daftar-konfirmasi')?.value || '';
-
-    if (errEl) errEl.classList.add('hidden');
 
     if (!nama || !email) {
         if (errEl) { errEl.innerText = 'Nama usaha dan email wajib diisi.'; errEl.classList.remove('hidden'); }
@@ -247,59 +252,46 @@ async function daftarAkunUmkm(e) {
         return;
     }
 
-    if (btnEl) { btnEl.disabled = true; btnEl.innerText = 'Memproses pendaftaran...'; }
+    if (errEl) errEl.classList.add('hidden');
+    if (btnEl) { btnEl.disabled = true; btnEl.innerText = 'Mengirim kode ke email...'; }
 
     try {
         const pwHash = await hashPassword(pass);
         const kodeBaru = buatKodeVerifikasi();
-        let emailTerkirim = false;
 
-        try {
-            if (window.emailjs && typeof kirimEmailVerifikasiAsli === 'function') {
-                await kirimEmailVerifikasiAsli({
-                    email,
-                    namaUsaha: nama,
-                    kodeVerifikasi: kodeBaru
-                });
-                emailTerkirim = true;
-            }
-        } catch (mailErr) {
-            console.warn('EmailJS gagal, pakai kode verifikasi lokal:', mailErr);
-        }
+        await kirimEmailVerifikasiAsli({
+            email,
+            namaUsaha: nama,
+            kodeVerifikasi: kodeBaru
+        });
 
         const existingEntry = Object.entries(store.workspaces).find(([, ws]) => ws.email === email);
-        let targetId;
         if (existingEntry) {
             const [existId, existWs] = existingEntry;
             if (existWs.terverifikasi) {
                 if (errEl) { errEl.innerText = 'Email sudah terdaftar dan terverifikasi. Silakan login.'; errEl.classList.remove('hidden'); }
-                setModeGerbang('login');
                 return;
             }
             existWs.namaUsaha = nama;
             existWs.passwordHash = pwHash;
             existWs.kodeVerifikasi = kodeBaru;
             existWs.terverifikasi = false;
-            targetId = existId;
+            store.activeId = existId;
+            store.pendingVerifId = existId;
         } else {
-            targetId = 'usaha_' + Date.now();
-            store.workspaces[targetId] = buatUsahaKosong(nama, email, pwHash, false);
-            store.workspaces[targetId].kodeVerifikasi = kodeBaru;
+            const id = 'usaha_' + Date.now();
+            store.workspaces[id] = buatUsahaKosong(nama, email, pwHash, false);
+            store.workspaces[id].kodeVerifikasi = kodeBaru;
+            store.activeId = id;
+            store.pendingVerifId = id;
         }
 
-        store.activeId = targetId;
-        store.pendingVerifId = targetId;
         modeGerbangAktif = 'verifikasi';
-        saveData(true, true);
-
-        if (emailTerkirim) {
-            alert(`Kode verifikasi 6 digit dikirim ke ${email}. Cek Inbox atau Spam.`);
-        } else {
-            alert(`Pendaftaran berhasil! Kode verifikasi kamu: ${kodeBaru}`);
-        }
+        saveData();
+        alert(`Kode verifikasi 6 digit telah dikirim ke ${email}. Silakan cek kotak masuk atau folder Spam.`);
     } catch (err) {
         if (errEl) {
-            errEl.innerText = 'Kendala pendaftaran: ' + (err?.message || 'Coba lagi.');
+            errEl.innerText = 'Gagal mengirim email verifikasi: ' + (err?.message || 'Cek konfigurasi EmailJS.');
             errEl.classList.remove('hidden');
         }
     } finally {
@@ -308,7 +300,7 @@ async function daftarAkunUmkm(e) {
 }
 
 function verifikasiKodeEmail(e) {
-    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    e.preventDefault();
     const errEl = document.getElementById('verif-error');
     const kodeInput = (document.getElementById('verif-kode-input')?.value || '').trim();
     const targetId = store.pendingVerifId || store.activeId;
@@ -325,15 +317,14 @@ function verifikasiKodeEmail(e) {
         if (!ws.infoBayar.bankAtasNama) ws.infoBayar.bankAtasNama = ws.namaUsaha || 'NERUNA UMKM';
         store.activeId = targetId;
         store.pendingVerifId = '';
-        sessionStorage.setItem(AUTH_SESSION_KEY, targetId);
         if (errEl) errEl.classList.add('hidden');
         if (document.getElementById('verif-kode-input')) document.getElementById('verif-kode-input').value = '';
+        if (document.getElementById('umkm-login-email')) document.getElementById('umkm-login-email').value = ws.email;
         modeGerbangAktif = 'login';
-        mulaiListenerFirestore(targetId);
-        saveData(true, true);
-        alert(`Akun usaha "${ws.namaUsaha}" aktif! Selamat datang di portal UMKM.`);
+        saveData();
+        alert('Verifikasi email berhasil! Sekarang silakan login.');
     } else if (errEl) {
-        errEl.innerText = `Kode verifikasi salah. Kode aktif saat ini: ${ws.kodeVerifikasi || '-'}`;
+        errEl.innerText = 'Kode verifikasi salah. Periksa kembali kode 6 digit di email kamu.';
         errEl.classList.remove('hidden');
     }
 }
@@ -344,27 +335,29 @@ async function kirimUlangKodeVerifikasi() {
     const ws = getData(targetId);
     if (!ws.email) return alert('Isi data pendaftaran di tab Daftar terlebih dahulu.');
 
-    const kodeBaru = buatKodeVerifikasi();
-    ws.kodeVerifikasi = kodeBaru;
-    ws.terverifikasi = false;
-    store.pendingVerifId = targetId;
-    if (errEl) errEl.classList.add('hidden');
-    saveData(true, false);
-
     try {
+        const kodeBaru = buatKodeVerifikasi();
         await kirimEmailVerifikasiAsli({
             email: ws.email,
             namaUsaha: ws.namaUsaha || 'Usaha UMKM',
             kodeVerifikasi: kodeBaru
         });
-        alert(`Kode verifikasi baru dikirim ke ${ws.email}.`);
-    } catch {
-        alert(`Kode verifikasi baru kamu: ${kodeBaru}`);
+        ws.kodeVerifikasi = kodeBaru;
+        ws.terverifikasi = false;
+        store.pendingVerifId = targetId;
+        if (errEl) errEl.classList.add('hidden');
+        saveData();
+        alert(`Kode verifikasi baru telah dikirim ulang ke ${ws.email}.`);
+    } catch (err) {
+        if (errEl) {
+            errEl.innerText = 'Gagal kirim ulang kode: ' + (err?.message || 'Cek koneksi atau EmailJS.');
+            errEl.classList.remove('hidden');
+        }
     }
 }
 
 async function loginPortalUmkm(e) {
-    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    if (e) e.preventDefault();
     const errEl = document.getElementById('umkm-login-error');
     const emailInput = (document.getElementById('umkm-login-email')?.value || '').trim().toLowerCase();
     const passInput = document.getElementById('umkm-login-password')?.value || '';
@@ -398,8 +391,8 @@ async function loginPortalUmkm(e) {
         store.activeId = wsId;
         if (!ws.kodeVerifikasi) ws.kodeVerifikasi = buatKodeVerifikasi();
         modeGerbangAktif = 'verifikasi';
-        saveData(true, false);
-        if (errEl) { errEl.innerText = 'Akun belum diverifikasi. Masukkan kode verifikasi.'; errEl.classList.remove('hidden'); }
+        saveData();
+        if (errEl) { errEl.innerText = 'Akun belum diverifikasi. Silakan masukkan kode verifikasi dari email.'; errEl.classList.remove('hidden'); }
         return;
     }
 
@@ -468,14 +461,14 @@ function perbaruiStatusGerbangUmkm() {
     ['login', 'daftar', 'verifikasi'].forEach(m => {
         const btn = document.getElementById('tab-auth-' + m);
         const panel = document.getElementById('panel-auth-' + m);
-        const aktif = m === modeGerbangAktif;
         if (btn) {
+            const aktif = m === modeGerbangAktif;
             btn.classList.toggle('bg-[#640a0a]', aktif);
             btn.classList.toggle('text-white', aktif);
             btn.classList.toggle('bg-[#F7E8EA]', !aktif);
             btn.classList.toggle('text-[#640a0a]', !aktif);
         }
-        if (panel) panel.classList.toggle('hidden', !aktif);
+        if (panel) panel.classList.toggle('hidden', m !== modeGerbangAktif);
     });
 }
 
@@ -494,8 +487,8 @@ window.addEventListener('storage', (e) => {
     if (e.key === SHARED_KEY && e.newValue) {
         try {
             store = JSON.parse(e.newValue);
-            if (typeof renderAll === 'function') renderAll();
-        } catch {}
+        } catch (_) {}
+        if (typeof renderAll === 'function') renderAll();
     }
 });
 
@@ -503,8 +496,8 @@ if (kanalSinkron) {
     kanalSinkron.onmessage = () => {
         try {
             store = JSON.parse(localStorage.getItem(SHARED_KEY)) || store;
-            if (typeof renderAll === 'function') renderAll();
-        } catch {}
+        } catch (_) {}
+        if (typeof renderAll === 'function') renderAll();
     };
 }
 
@@ -558,8 +551,4 @@ function switchTab(tab) {
         laporan: 'Laporan Keuangan'
     };
     const titleEl = document.getElementById('page-title');
-    if (titleEl && titles[tab]) titleEl.innerText = titles[tab];
-    toggleMenuDrawer(false);
-}
-
-function sw
+    if (titleEl && titles[tab]) titleEl.innerText = tit
