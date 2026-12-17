@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NERUNA — Pesan Menu</title>
+    <title>NERUNA — Pemesanan Menu</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -49,19 +49,14 @@
     <header class="sticky top-0 z-20 bg-[#FDF8F5]/95 backdrop-blur border-b border-[#640a0a]/15">
         <div class="max-w-6xl mx-auto px-6 py-4 flex flex-wrap justify-between items-center gap-4">
             <div class="anim-fade-up">
-                <span class="text-[10px] uppercase tracking-widest font-bold text-[#6a3742]">NERUNA • Katalog & Pemesanan</span>
+                <span class="text-[10px] uppercase tracking-widest font-bold text-[#6a3742]">NERUNA • Pemesanan Pelanggan</span>
                 <p id="order-nama-usaha" class="font-editorial italic text-2xl md:text-3xl font-bold text-[#640a0a] leading-none mt-0.5">
                     NERUNA
                 </p>
             </div>
-            <div class="flex items-center gap-2 text-xs font-bold">
-                <a href="katalog.html" class="px-3.5 py-2 rounded-full bg-[#F7E8EA] text-[#640a0a] border border-[#640a0a]/20 hover:bg-[#640a0a] hover:text-white transition">
-                    Katalog Penjual
-                </a>
-                <a href="index.html" class="px-3.5 py-2 rounded-full bg-[#640a0a] text-white hover:bg-[#6a3742] btn-press transition">
-                    Portal UMKM
-                </a>
-            </div>
+            <span class="px-3.5 py-1.5 rounded-full bg-[#F7E8EA] text-[#640a0a] text-xs font-bold border border-[#640a0a]/15">
+                Halaman Pemesanan & Nota
+            </span>
         </div>
     </header>
 
@@ -69,7 +64,7 @@
         <section class="soft-card rounded-2xl p-5 flex flex-wrap justify-between items-center gap-4 anim-fade-up">
             <div>
                 <h1 class="font-editorial text-2xl md:text-3xl font-bold text-[#640a0a]">Pilih Menu Favoritmu</h1>
-                <p class="text-xs text-[#6a3742] mt-0.5">Pilih metode bayar (QRIS, Transfer Bank, atau Cash), pantau status, lalu dapatkan nota setelah lunas.</p>
+                <p class="text-xs text-[#6a3742] mt-0.5">Pilih metode bayar (QRIS, Transfer Bank, atau Cash), konfirmasi pembayaran, lalu cetak nota digital Anda.</p>
             </div>
             <div class="relative w-full sm:w-72">
                 <i data-lucide="search" class="w-4 h-4 text-[#6a3742] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
@@ -84,8 +79,8 @@
                 <div class="soft-card rounded-2xl p-5 space-y-4">
                     <div class="flex justify-between items-center border-b border-[#640a0a]/15 pb-3">
                         <div>
-                            <h2 class="font-editorial text-2xl font-bold text-[#640a0a]">Status Pesanan & Nota</h2>
-                            <p class="text-xs text-[#6a3742]">Nota baru muncul setelah pembayaran dikonfirmasi / lunas.</p>
+                            <h2 class="font-editorial text-2xl font-bold text-[#640a0a]">Pesanan Saya & Nota</h2>
+                            <p class="text-xs text-[#6a3742]">Hanya menampilkan pesanan milik Anda di perangkat ini demi menjaga privasi.</p>
                         </div>
                     </div>
                     <div id="order-status-pesanan" class="space-y-2.5"></div>
