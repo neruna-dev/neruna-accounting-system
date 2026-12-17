@@ -338,9 +338,9 @@ function renderAll() {
                 <tr>
                     <td class="px-4 py-2.5 font-bold">${idx + 1}</td>
                     <td class="px-4 py-2.5">
-                        <div class="font-bold text-[#640a0a]">${p.nama} ${p.badge ? `<span class="ml-1 px-2 py-0.5 text-[10px] rounded-full bg-[#F7E8EA] text-[#640a0a]">${p.badge}</span>` : ''}</div>
-                        <div class="text-[11px] text-[#6a3742]">${p.deskripsi || '-'}</div>
-                    </td>
-                    <td class="px-4 py-2.5 text-right font-bold tabular-nums">${formatRupiah(p.hargaJual)}</td>
-                    <td class="px-4 py-2.5 text-center font-bold tabular-nums">${p.stok ?? 0}</td>
-   
+                        <div class="flex items-center gap-2.5">
+                            ${p.foto
+                                ? `<img src="${p.foto}" alt="${p.nama}" class="w-10 h-10 rounded-lg object-cover border border-[#640a0a]/15 shrink-0">`
+                                : `<div class="w-10 h-10 rounded-lg bg-[#F7E8EA] text-[#640a0a] flex items-center justify-center text-[10px] font-bold shrink-0">NO IMG</div>`}
+                            <div>
+                                <div class="font-bold text-[#640a0a]"
