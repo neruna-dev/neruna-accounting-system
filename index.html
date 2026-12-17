@@ -46,14 +46,14 @@
     </style>
 </head>
 <body class="min-h-screen">
-    <section id="umkm-auth-gate" class="min-h-screen flex items-center justify-center p-6 text-xs">
-        <div class="soft-card rounded-3xl p-7 max-w-md w-full space-y-4">
+    <section id="umkm-auth-gate" class="min-h-screen flex items-center justify-center p-4 sm:p-6 text-xs">
+        <div class="soft-card rounded-3xl p-6 sm:p-7 max-w-md w-full space-y-4">
             <div class="text-center space-y-1">
                 <span class="inline-block px-3 py-1 rounded-full bg-[#F7E8EA] text-[#640a0a] font-bold text-[10px] uppercase tracking-wider">
                     NERUNA • Portal UMKM
                 </span>
                 <h1 class="font-editorial text-3xl font-bold text-[#640a0a]">Akses Akun Usaha</h1>
-                <p class="text-[#6a3742]">Daftar pakai email, verifikasi kode dari email, lalu login untuk membuka pembukuan.</p>
+                <p class="text-[#6a3742]">Daftar pakai email, verifikasi kode, lalu buka pembukuan & laporan keuangan UMKM.</p>
             </div>
 
             <div class="grid grid-cols-3 gap-1.5 bg-[#FDF8F5] p-1 rounded-2xl border border-[#640a0a]/15 font-bold">
@@ -103,15 +103,15 @@
             <div id="panel-auth-verifikasi" class="hidden">
                 <form onsubmit="verifikasiKodeEmail(event)" class="space-y-3 bg-[#FDF8F5] p-4 rounded-2xl border border-[#640a0a]/15">
                     <p class="text-[#6a3742] leading-relaxed">
-                        Kode verifikasi 6 digit telah dikirim ke: <strong id="verif-email-tujuan" class="text-[#640a0a]">-</strong>. Cek kotak masuk atau folder <strong>Spam</strong>.
+                        Kode verifikasi 6 digit untuk: <strong id="verif-email-tujuan" class="text-[#640a0a]">-</strong>. Cek Inbox/Spam atau notifikasi kode verifikasi.
                     </p>
                     <div>
-                        <label class="block font-bold mb-1">Masukkan Kode 6 Digit dari Email</label>
+                        <label class="block font-bold mb-1">Masukkan Kode 6 Digit</label>
                         <input type="text" id="verif-kode-input" required maxlength="6" placeholder="Masukkan 6 digit kode..." class="w-full px-3.5 py-2 rounded-xl bg-white border border-[#640a0a]/25 font-mono tracking-widest text-center font-bold">
                     </div>
                     <p id="verif-error" class="hidden text-rose-700 font-semibold text-[11px]"></p>
                     <button type="submit" class="w-full py-2.5 rounded-full bg-[#640a0a] text-white font-extrabold hover:bg-[#6a3742] btn-press">Verifikasi & Aktifkan Akun</button>
-                    <button type="button" onclick="kirimUlangKodeVerifikasi()" class="w-full py-1.5 text-[11px] font-bold text-[#6a3742] hover:underline">Kirim Ulang Kode ke Email</button>
+                    <button type="button" onclick="kirimUlangKodeVerifikasi()" class="w-full py-1.5 text-[11px] font-bold text-[#6a3742] hover:underline">Kirim Ulang Kode</button>
                 </form>
             </div>
         </div>
@@ -162,7 +162,7 @@
                     Katalog Penjual & Pesanan
                 </a>
                 <a href="order.html" target="_blank" class="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-[#640a0a] hover:bg-[#6a3742] text-white rounded-xl font-bold transition">
-                    Halaman Pesan Pembeli
+                    Link Pemesanan Pembeli
                 </a>
                 <div class="flex gap-2">
                     <button onclick="exportData()" class="flex-1 bg-white border border-[#640a0a]/20 hover:bg-[#F7E8EA] py-1.5 rounded-xl font-semibold text-[#640a0a]">Simpan JSON</button>
@@ -254,7 +254,7 @@
                             <h3 class="font-editorial text-xl font-bold text-[#640a0a]">Pesanan Masuk dari Pelanggan</h3>
                             <p class="text-[#6a3742]">Konfirmasi pembayaran agar masuk jurnal & nota digital otomatis terbit.</p>
                         </div>
-                        <a href="order.html" target="_blank" class="px-4 py-1.5 rounded-full bg-[#640a0a] text-white font-bold">+ Pesanan Baru di Katalog</a>
+                        <a href="order.html" target="_blank" class="px-4 py-1.5 rounded-full bg-[#640a0a] text-white font-bold">+ Buka Form Pemesanan</a>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left">
@@ -277,4 +277,4 @@
             </section>
 
             <section id="tab-pengeluaran" class="tab-content hidden space-y-6 text-xs">
-                <div class="grid 
+                <div class="grid grid-cols-1 lg:grid-cols-
