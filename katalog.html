@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NERUNA — Katalog Penjual & Pesanan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <style>
+        :root {
+            --bg-cream: #FDF8F5;
+            --card-bg: #FFFDFB;
+            --maroon: #640a0a;
+            --rose-plum: #6a3742;
+            --soft-rose: #F7E8EA;
+            --ink: #2A1619;
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-cream);
+            color: var(--ink);
+        }
+        .font-editorial { font-family: 'Cormorant Garamond', serif; }
+        .soft-card {
+            background-color: var(--card-bg);
+            border: 1px solid rgba(100, 10, 10, 0.14);
+            transition: transform 0.22s ease, box-shadow 0.22s ease;
+        }
+        .soft-card:hover { box-shadow: 0 12px 26px -14px rgba(100, 10, 10, 0.18); }
+        .btn-press { transition: transform 0.15s ease, background-color 0.2s ease; }
+        .btn-press:active { transform: scale(0.96); }
+    </style>
+</head>
+<body class="min-h-screen">
+    <section id="umkm-auth-gate" class="min-h-screen flex items-center justify-center p-6 text-xs">
+        <div class="soft-card rounded-3xl p-7 max-w-md w-full space-y-4">
+            <div class="text-center space-y-1">
+                <span class="inline-block px-3 py-1 rounded-full bg-[#F7E8EA] text-[#640a0a] font-bold text-[10px] uppercase tracking-wider">
+                    NERUNA • Portal UMKM
+                </span>
+                <h1 class="font-editorial text-3xl font-bold text-[#640a0a]">Akses Akun Usaha</h1>
+                <p class="text-[#6a3742]">Daftar pakai email, verifikasi kode dari email, lalu login untuk mengelola katalog.</p>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5 bg-[#FDF8F5] p-1 rounded-2xl border border-[#640a0a]/15 font-bold">
+                <button type="button" id="tab-auth-login" onclick="setModeGerbang('login')" class="py-2 rounded-xl bg-[#640a0a] text-white transition">Login</button>
+                <button type="button" id="tab-auth-daftar" onclick="setModeGerbang('daftar')" class="py-2 rounded-xl bg-[#F7E8EA] text-[#640a0a] transition">Daftar</button>
+                <button type="button" id="tab-auth-verifikasi" onclick="setModeGerbang('verifikasi')" class="py-2 rounded-xl bg-[#F7E8EA] text-[#640a0a] transition">Verifikasi</button>
+            </div>
+
+            <div id="panel-auth-login">
+                <form onsubmit="loginPortalUmkm(event)" class="space-y-3">
+                    <div>
+                        <label class="block font-bold mb-1">Email Usaha</label>
+                        <input type="email" id="umkm-login-email" required placeholder="nama-usaha@email.com" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#640a0a]/25">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">Password</label>
+                        <input type="password" id="umkm-login-password" required placeholder="Masukkan password..." class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#640a0a]/25">
+                    </div>
+                    <p id="umkm-login-error" class="hidden text-rose-700 font-semibold text-[11px]"></p>
+                    <button type="submit" class="w-full py-2.5 rounded-full bg-[#640a0a] text-white font-extrabold hover:bg-[#6a3742] btn-press">Login</button>
+                </form>
+            </div>
+
+            <div id="panel-auth-daftar" class="hidden">
+                <form id="form-daftar-umkm" onsubmit="daftarAkunUmkm(event)" class="space-y-3">
+                    <div>
+                        <label class="block font-bold mb-1">Nama Usaha / UMKM</label>
+                        <input type="text" id="daftar-nama-usaha" required placeholder="Contoh: Neruna Kitchen" class="w-full px-3.5 py-2 rounded-xl bg-white border border-[#640a0a]/25">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">Email Aktif</label>
+                        <input type="email" id="daftar-email" required placeholder="contoh@email.com" class="w-full px-3.5 py-2 rounded-xl bg-white border border-[#640a0a]/25">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">Buat Password (min. 6 karakter)</label>
+                        <input type="password" id="daftar-password" required minlength="6" placeholder="Buat password..." class="w-full px-3.5 py-2 rounded-xl bg-white border border-[#640a0a]/25">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">Konfirmasi Password</label>
+                        <input type="password" id="daftar-konfirmasi" required minlength="6" placeholder="Ulangi password..." class="w-full px-3.5 py-2 rounded-xl bg-white border border-[#640a0a]/25">
+                    </div>
+                    <p id="daftar-error" class="hidden text-rose-700 font-semibold text-[11px]"></p>
+                    <button type="submit" class="w-full py-2.5 rounded-full bg-[#640a0a] text-white font-extrabold hover:bg-[#6a3742] btn-press">Daftar & Kirim Kode Verifikasi</button>
+                </form>
+            </div>
+
+            <div id="panel-auth-verifikasi" class="hidden">
+                <form onsubmit="verifikasiKodeEmail(event)" class="space-y-3 bg-[#FDF8F5] p-4 rounded-2xl border border-[#640a0a]/15">
+                    <p class="text-[#6a3742] leading-relaxed">
+                        Kode verifikasi 6 digit telah dikirim ke: <strong id="verif-email-tujuan" class="text-[#640a0a]">-</strong>. Cek kotak masuk atau folder <strong>Spam</strong>.
+                    </p>
+                    <div>
+                        <label class="block font-bold mb-1">Masukkan Kode 6 Digit dari Email</label>
+                        <input type="text" id="verif-kode-input" required maxlength="6" placeholder="Masukkan 6 digit kode..." class="w-full px-3.5 py-2 rounded-xl bg-white border border-[#640a0a]/25 font-mono tracking-widest text-center font-bold">
+                    </div>
+                    <p id="verif-error" class="hidden text-rose-700 font-semibold text-[11px]"></p>
+                    <button type="submit" class="w-full py-2.5 rounded-full bg-[#640a0a] text-white font-extrabold hover:bg-[#6a3742] btn-press">Verifikasi & Aktifkan Akun</button>
+                    <button type="button" onclick="kirimUlangKodeVerifikasi()" class="w-full py-1.5 text-[11px] font-bold text-[#6a3742] hover:underline">Kirim Ulang Kode ke Email</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <div id="umkm-protected-content" class="hidden">
+        <header class="sticky top-0 z-20 bg-[#FDF8F5]/95 backdrop-blur border-b border-[#640a0a]/15">
+            <div class="max-w-6xl mx-auto px-6 py-4 flex flex-wrap justify-between items-center gap-4">
+                <div>
+                    <span class="text-[10px] uppercase tracking-widest font-bold text-[#6a3742]">NERUNA • Katalog Penjual</span>
+                    <p id="katalog-nama-usaha" class="font-editorial italic text-2xl md:text-3xl font-bold text-[#640a0a] leading-none mt-0.5">
+                        NERUNA
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                    <a href="order.html" target="_blank" class="px-3.5 py-2 rounded-full bg-[#F7E8EA] text-[#640a0a] border border-[#640a0a]/20 hover:bg-[#640a0a] hover:text-white transition">
+                        Halaman Pesan Menu
+                    </a>
+                    <a href="index.html" class="px-3.5 py-2 rounded-full bg-[#640a0a] text-white hover:bg-[#6a3742] btn-press transition">
+                        Pencatatan & Laporan
+                    </a>
+                    <button onclick="kunciPortalUmkm()" class="px-3.5 py-2 rounded-full bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">
+                        Keluar
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-6xl mx-auto px-6 py-7 space-y-6 text-xs">
+            <div class="soft-card rounded-2xl p-4 flex flex-wrap justify-between items-center gap-3">
+                <div>
+                    <h1 class="font-editorial text-2xl md:text-3xl font-bold text-[#640a0a]">Katalog Penjual & Ringkasan Pesanan</h1>
+                    <p class="text-[#6a3742]">Pantau jumlah pesanan masuk, atur QRIS/rekening pembayaran, dan kelola menu jualan.</p>
+                </div>
+                <div class="flex items-center gap-2 bg-[#FDF8F5] border border-[#640a0a]/20 rounded-full px-4 py-2">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-[#640a0a]"></i>
+                    <input type="text" id="katalog-nama-input" onchange="simpanNamaUsaha('katalog-nama-input')" placeholder="Nama brand / usaha..." class="font-bold text-[#640a0a] bg-transparent focus:outline-none">
+                </div>
+            </div>
+
+            <!-- Ringkasan Jumlah Pesanan -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="soft-card p-4 rounded-2xl">
+                    <p class="text-[10px] font-bold uppercase text-[#6a3742]">Total Pesanan</p>
+                    <p id="katalog-stat-total" class="text-2xl font-extrabold text-[#640a0a] mt-1 tabular-nums">0</p>
+                </div>
+                <div class="soft-card p-4 rounded-2xl bg-[#F7E8EA]/50">
+                    <p class="text-[10px] font-bold uppercase text-[#6a3742]">Menunggu Konfirmasi</p>
+                    <p id="katalog-stat-menunggu" class="text-2xl font-extrabold text-amber-800 mt-1 tabular-nums">0</p>
+                </div>
+                <div class="soft-card p-4 rounded-2xl">
+                    <p class="text-[10px] font-bold uppercase text-[#6a3742]">Pesanan Lunas</p>
+                    <p id="katalog-stat-lunas" class="text-2xl font-extrabold text-emerald-800 mt-1 tabular-nums">0</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-[#640a0a] text-white">
+                    <p class="text-[10px] font-bold uppercase text-[#F7E8EA]">Omzet Lunas</p>
+                    <p id="katalog-stat-omzet" class="text-lg font-extrabold mt-1 tabular-nums">Rp 0</p>
+                </div>
+            </div>
+
+            <!-- Pesanan Masuk & Pengaturan QRIS / Transfer -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 soft-card rounded-2xl overflow-hidden">
+                    <div class="px-5 py-3.5 bg-[#F7E8EA]/60 border-b border-[#640a0a]/15 flex justify-between items-center">
+                        <h2 class="font-editorial text-xl font-bold text-[#640a0a]">Pesanan Masuk Terbaru</h2>
+                        <a href="index.html" class="text-[11px] font-bold text-[#640a0a] hover:underline">Buka Pencatatan Lengkap →</a>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-[#FDF8F5] text-[#6a3742] border-b border-[#640a0a]/15">
+                                <tr>
+                                    <th class="px-4 py-2.5">Kode</th>
+                                    <th class="px-4 py-2.5">Pembeli & Item</th>
+                                    <th class="px-4 py-2.5 text-right">Total</th>
+                                    <th class="px-4 py-2.5 text-center">Status</th>
+                                    <th class="px-4 py-2.5 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabel-pesanan-katalog" class="divide-y divide-[#640a0a]/10"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <form onsubmit="simpanInfoPembayaran(event)" class="soft-card rounded-2xl p-5 space-y-3">
+                    <h2 class="font-editorial text-xl font-bold text-[#640a0a]">Pengaturan QRIS & Rekening</h2>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block font-bold mb-1">Nama Bank</label>
+                            <input type="text" id="bayar-bank-nama" placeholder="BCA / BRI / Mandiri" class="w-full px-3 py-1.5 rounded-xl bg-white border border-[#640a0a]/20">
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">No. Rekening</label>
+                            <input type="text" id="bayar-bank-rek" placeholder="1234567890" class="w-full px-3 py-1.5 rounded-xl bg-white border border-[#640a0a]/20">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">Atas Nama Rekening</label>
+                        <input type="text" id="bayar-bank-an" placeholder="Nama pemilik rekening" class="w-full px-3 py-1.5 rounded-xl bg-white border border-[#640a0a]/20">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">Label QRIS</label>
+                        <input type="text" id="bayar-qris-label" placeholder="QRIS NERUNA OFFICIAL" class="w-full px-3 py-1.5 rounded-xl bg-white border border-[#640a0a]/20">
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">Upload Gambar QRIS</label>
+                        <input type="file" accept="image/*" onchange="prosesFotoQris(event)" class="w-full px-2 py-1 rounded-xl bg-[#FDF8F5] border border-[#640a0a]/20">
+                    </div>
+                    <button type="submit" class="w-full py-2 rounded-full bg-[#640a0a] text-white font-bold hover:bg-[#6a3742]">Simpan Info Pembayaran</button>
+                </form>
+            </div>
+
+            <!-- Kelola Menu Katalog -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="soft-card rounded-2xl p-5 space-y-3">
+                    <h2 class="font-editorial text-2xl font-bold text-[#640a0a]">Tambah Menu Baru</h2>
+                    <div class="space-y-3 pt-1">
+                        <div>
+                            <label class="block font-bold mb-1">Nama Menu</label>
+                            <input type="text" id="bom-prod-nama" placeholder="Contoh: Choco Melt Gabin" class="w-full px-3 py-2 rounded-xl bg-white border border-[#640a0a]/20">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block font-bold mb-1">Harga Jual (Rp)</label>
+                                <input type="number" id="bom-prod-jual" min="0" value="0" class="w-full px-3 py-2 rounded-xl bg-white border border-[#640a0a]/20 font-bold">
+                            </div>
+                            <div>
+                                <label class="block font-bold mb-1">Label Badge</label>
+                                <select id="bom-prod-badge" class="w-full px-3 py-2 rounded-xl bg-white border border-[#640a0a]/20 font-semibold">
+                                    <option value="">Tanpa Badge</option>
+                                    <option value="Best Seller">Best Seller</option>
+                                    <option value="Favorit">Favorit</option>
+                                    <option value="Baru">Baru</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">Deskripsi Singkat</label>
+                            <textarea id="bom-prod-desc" rows="2" placeholder="Contoh: Perpaduan krim lembut dan isian pilihan." class="w-full px-3 py-2 rounded-xl bg-white border border-[#640a0a]/20"></textarea>
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">Foto Menu</label>
+                            <input type="file" id="bom-prod-foto" accept="image/*" onchange="prosesFotoProduk(event)" class="w-full px-2.5 py-1.5 rounded-xl bg-[#FDF8F5] border border-[#640a0a]/20">
+                        </div>
+                        <button type="button" onclick="simpanProdukBOM()" class="w-full py-2.5 rounded-full bg-[#640a0a] text-white font-extrabold hover:bg-[#6a3742] btn-press">
+                            + Simpan ke Katalog
+                        </button>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-2 soft-card rounded-2xl overflow-hidden">
+                    <div class="px-6 py-4 bg-[#F7E8EA]/60 border-b border-[#640a0a]/15 flex justify-between items-center">
+                        <h2 class="font-editorial text-2xl font-bold text-[#640a0a]">Daftar Menu di Katalog</h2>
+                        <span class="text-[11px] font-semibold text-[#6a3742]">Kelola perubahan menu kapan saja</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-[#FDF8F5] text-[#6a3742] border-b border-[#640a0a]/15">
+                                <tr>
+                                    <th class="px-4 py-2.5">No</th>
+                                    <th class="px-4 py-2.5">Menu & Deskripsi</th>
+                                    <th class="px-4 py-2.5 text-right">Harga Jual</th>
+                                    <th class="px-4 py-2.5 text-center">Stok</th>
+                                    <th class="px-4 py-2.5 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabel-kelola-katalog" class="divide-y divide-[#640a0a]/10"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/store.js"></script>
+    <script src="js/bom.js"></script>
+    <script src="js/laporan.js"></script>
+</body>
+</html>

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NERUNA — Pesan Menu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg-cream: #FDF8F5;
+            --card-bg: #FFFDFB;
+            --maroon: #640a0a;
+            --rose-plum: #6a3742;
+            --soft-rose: #F7E8EA;
+            --ink: #2A1619;
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-cream);
+            color: var(--ink);
+        }
+        .font-editorial {
+            font-family: 'Cormorant Garamond', serif;
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .anim-fade-up { animation: fadeUp 0.36s ease both; }
+        .menu-card {
+            background-color: var(--card-bg);
+            border: 1px solid rgba(100, 10, 10, 0.14);
+            transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+        }
+        .menu-card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(100, 10, 10, 0.32);
+            box-shadow: 0 14px 28px -14px rgba(100, 10, 10, 0.22);
+        }
+        .menu-card:hover .menu-img { transform: scale(1.04); }
+        .menu-img { transition: transform 0.32s ease; }
+        .btn-press { transition: transform 0.15s ease, background-color 0.2s ease; }
+        .btn-press:active { transform: scale(0.96); }
+    </style>
+</head>
+<body class="min-h-screen">
+    <header class="sticky top-0 z-20 bg-[#FDF8F5]/95 backdrop-blur border-b border-[#640a0a]/15">
+        <div class="max-w-6xl mx-auto px-6 py-4 flex flex-wrap justify-between items-center gap-4">
+            <div class="anim-fade-up">
+                <span class="text-[10px] uppercase tracking-widest font-bold text-[#6a3742]">NERUNA • Katalog & Pemesanan</span>
+                <p id="order-nama-usaha" class="font-editorial italic text-2xl md:text-3xl font-bold text-[#640a0a] leading-none mt-0.5">
+                    NERUNA
+                </p>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-bold">
+                <a href="katalog.html" class="px-3.5 py-2 rounded-full bg-[#F7E8EA] text-[#640a0a] border border-[#640a0a]/20 hover:bg-[#640a0a] hover:text-white transition">
+                    Katalog Penjual
+                </a>
+                <a href="index.html" class="px-3.5 py-2 rounded-full bg-[#640a0a] text-white hover:bg-[#6a3742] btn-press transition">
+                    Portal UMKM
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-6 py-7 space-y-6">
+        <section class="soft-card rounded-2xl p-5 flex flex-wrap justify-between items-center gap-4 anim-fade-up">
+            <div>
+                <h1 class="font-editorial text-2xl md:text-3xl font-bold text-[#640a0a]">Pilih Menu Favoritmu</h1>
+                <p class="text-xs text-[#6a3742] mt-0.5">Pilih metode bayar (QRIS, Transfer Bank, atau Cash), pantau status, lalu dapatkan nota setelah lunas.</p>
+            </div>
+            <div class="relative w-full sm:w-72">
+                <i data-lucide="search" class="w-4 h-4 text-[#6a3742] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="order-cari" oninput="renderAll()" placeholder="Cari nama menu..." class="w-full pl-9 pr-4 py-2 rounded-full bg-white border border-[#640a0a]/20 text-xs focus:outline-none focus:border-[#640a0a]">
+            </div>
+        </section>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+            <section class="lg:col-span-2 space-y-6">
+                <div id="order-katalog-list" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs"></div>
+
+                <!-- Status Pesanan Pembeli & Nota Digital -->
+                <div class="soft-card rounded-2xl p-5 space-y-4">
+                    <div class="flex justify-between items-center border-b border-[#640a0a]/15 pb-3">
+                        <div>
+                            <h2 class="font-editorial text-2xl font-bold text-[#640a0a]">Status Pesanan & Nota</h2>
+                            <p class="text-xs text-[#6a3742]">Nota baru muncul setelah pembayaran dikonfirmasi / lunas.</p>
+                        </div>
+                    </div>
+                    <div id="order-status-pesanan" class="space-y-2.5"></div>
+                    <div id="order-nota-panel" class="hidden pt-2"></div>
+                </div>
+            </section>
+
+            <aside class="soft-card rounded-2xl p-5 space-y-4 text-xs sticky top-24 anim-fade-up">
+                <div class="flex justify-between items-center border-b border-[#640a0a]/15 pb-3">
+                    <h2 class="font-editorial text-2xl font-bold text-[#640a0a]">Keranjang Pesanan</h2>
+                    <span id="order-badge-qty" class="px-2.5 py-1 rounded-full bg-[#F7E8EA] text-[#640a0a] font-bold text-[11px]">0 item</span>
+                </div>
+
+                <div id="order-keranjang-items" class="divide-y divide-[#640a0a]/10 max-h-52 overflow-y-auto pr-1"></div>
+
+                <div class="space-y-2.5 pt-2 border-t border-[#640a0a]/15">
+                    <div>
+                        <label class="block font-bold mb-1">Nama Pelanggan</label>
+                        <input type="text" id="order-pelanggan" placeholder="Contoh: Rina" class="w-full px-3 py-2 rounded-xl bg-white border border-[#640a0a]/20">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block font-bold mb-1">Layanan</label>
+                            <select id="order-layanan" onchange="toggleOngkirOrder()" class="w-full px-3 py-2 rounded-xl bg-white border border-[#640a0a]/20 font-semibold">
+                                <option value="Ambil Sendiri">Ambil Sendiri</option>
+                                <option value="Pesan Antar">Pesan Antar</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">Metode Bayar</label>
+                            <select id="order-metode" onchange="toggleInfoBayarOrder()" class="w-full px-3 py-2 rounded-xl bg-white border border-[#640a0a]/20 font-semibold">
+                                <option value="Cash (Tunai)">Cash (Tunai)</option>
+                                <option value="QRIS">QRIS</option>
+                                <option value="Transfer Bank">Transfer Bank</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Detail QRIS -->
+                    <div id="box-bayar-qris" class="hidden p-3 rounded-xl bg-[#FDF8F5] border border-[#640a0a]/20 space-y-2 text-center">
+                        <p id="info-qris-label" class="font-bold text-[#640a0a]">QRIS NERUNA</p>
+                        <div id="info-qris-img-wrap"></div>
+                        <p class="text-[10px] text-[#6a3742]">Scan QRIS lalu klik Konfirmasi Bayar setelah pesanan dibuat.</p>
+                    </div>
+
+                    <!-- Detail Transfer Bank -->
+                    <div id="box-bayar-tf" class="hidden p-3 rounded-xl bg-[#FDF8F5] border border-[#640a0a]/20 space-y-1">
+                        <p class="font-bold text-[#640a0a] mb-1">Informasi Rekening Transfer</p>
+                        <div id="info-tf-detail" class="text-[11px] text-[#2A1619] space-y-0.5"></div>
+                    </div>
+
+                    <!-- Detail Cash -->
+                    <div id="box-bayar-cash" class="p-3 rounded-xl bg-[#FDF8F5] border border-[#640a0a]/15 text-[11px] text-[#6a3742]">
+                        Pembayaran <strong>Cash (Tunai)</strong>: nota terbit setelah pembayaran dikonfirmasi/diterima.
+                    </div>
+
+                    <div>
+                        <label class="block font-bold mb-1">Catatan / Kode Referensi Pembayaran</label>
+                        <input type="text" id="order-ref-bayar" placeholder="Opsional: nama pengirim TF / catatan" class="w-full px-3 py-2 rounded-xl bg-white border border-[#640a0a]/20">
+                    </div>
+
+                    <div id="wrap-ongkir" class="hidden">
+                        <label class="block font-bold mb-1">Ongkos Kirim (Rp)</label>
+                        <input type="number" id="order-ongkir" min="0" value="0" oninput="renderAll()" class="w-full px-3 py-2 rounded-xl bg-white border border-[#640a0a]/20">
+                    </div>
+
+                    <div>
+                        <label class="block font-bold mb-1">Catatan Tambahan</label>
+                        <input type="text" id="order-catatan-umum" placeholder="Contoh: Kirim jam 16.00" class="w-full px-3 py-2 rounded-xl bg-white border border-[#640a0a]/20">
+                    </div>
+                </div>
+
+                <div class="space-y-1.5 pt-2 border-t border-[#640a0a]/15 text-xs">
+                    <div class="flex justify-between text-[#6a3742]">
+                        <span>Subtotal Menu</span>
+                        <span id="order-subtotal" class="font-bold tabular-nums">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between text-[#6a3742]">
+                        <span>Ongkir</span>
+                        <span id="order-ongkir-text" class="font-bold tabular-nums">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between items-center pt-2 border-t border-[#640a0a]/15 text-sm font-extrabold text-[#640a0a]">
+                        <span>Total Bayar</span>
+                        <span id="order-total-bayar" class="tabular-nums">Rp 0</span>
+                    </div>
+                </div>
+
+                <button type="button" onclick="checkoutPesanan()" class="w-full py-2.5 rounded-full bg-[#640a0a] text-white font-extrabold hover:bg-[#6a3742] btn-press">
+                    Kirim Pesanan
+                </button>
+            </aside>
+        </div>
+    </main>
+
+    <script src="js/store.js"></script>
+    <script src="js/bom.js"></script>
+    <script src="js/laporan.js"></script>
+</body>
+</html>
