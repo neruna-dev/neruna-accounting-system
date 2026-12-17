@@ -7,7 +7,11 @@ const EMAILJS_SERVICE_ID = 'service_gqryds6';
 const EMAILJS_TEMPLATE_ID = 'template_3ybqvle';
 
 if (window.emailjs && EMAILJS_PUBLIC_KEY) {
-    emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+    try {
+        emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+    } catch (e) {
+        console.warn('EmailJS init dilewati:', e);
+    }
 }
 
 if (typeof initFirebaseFirestore === 'function') {
@@ -16,7 +20,7 @@ if (typeof initFirebaseFirestore === 'function') {
 
 async function kirimEmailVerifikasiAsli({ email, namaUsaha, kodeVerifikasi }) {
     if (!window.emailjs) {
-        throw new Error('SDK EmailJS belum termuat. Periksa koneksi internet dan tag script EmailJS.');
+        throw new Error('SDK EmailJS belum termuat.');
     }
     return await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
         to_email: email,
@@ -70,7 +74,12 @@ const defaultSharedStore = {
     }
 };
 
-let store = JSON.parse(localStorage.getItem(SHARED_KEY)) || structuredClone(defaultSharedStore);
+let store;
+try {
+    store = JSON.parse(localStorage.getItem(SHARED_KEY)) || structuredClone(defaultSharedStore);
+} catch {
+    store = structuredClone(defaultSharedStore);
+}
 if (!store.workspaces || !store.workspaces[store.activeId]) {
     store = structuredClone(defaultSharedStore);
 }
@@ -189,18 +198,6 @@ function isPortalUmkmTerbuka(wsId = store.activeId) {
 
 function setModeGerbang(mode) {
     modeGerbangAktif = mode;
-    ['login', 'daftar', 'verifikasi'].forEach(m => {
-        const btn = document.getElementById('tab-auth-' + m);
-        const panel = document.getElementById('panel-auth-' + m);
-        if (btn) {
-            const aktif = m === mode;
-            btn.classList.toggle('bg-[#640a0a]', aktif);
-            btn.classList.toggle('text-white', aktif);
-            btn.classList.toggle('bg-[#F7E8EA]', !aktif);
-            btn.classList.toggle('text-[#640a0a]', !aktif);
-        }
-        if (panel) panel.classList.toggle('hidden', m !== mode);
-    });
     perbaruiStatusGerbangUmkm();
 }
 
@@ -273,13 +270,13 @@ async function daftarAkunUmkm(e) {
             store.pendingVerifId = id;
         }
 
+        modeGerbangAktif = 'verifikasi';
         saveData(true, false);
-        setModeGerbang('verifikasi');
 
         if (emailTerkirim) {
             alert(`Kode verifikasi 6 digit telah dikirim ke ${email}. Cek Inbox atau Spam.`);
         } else {
-            alert(`Pendaftaran tersimpan! Layanan email sedang tidak aktif, gunakan kode verifikasi ini: ${kodeBaru}`);
+            alert(`Pendaftaran tersimpan! Kode verifikasi kamu: ${kodeBaru}`);
         }
     } catch (err) {
         if (errEl) {
@@ -292,7 +289,7 @@ async function daftarAkunUmkm(e) {
 }
 
 function verifikasiKodeEmail(e) {
-    e.preventDefault();
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
     const errEl = document.getElementById('verif-error');
     const kodeInput = (document.getElementById('verif-kode-input')?.value || '').trim();
     const targetId = store.pendingVerifId || store.activeId;
@@ -314,9 +311,9 @@ function verifikasiKodeEmail(e) {
         if (document.getElementById('umkm-login-email')) document.getElementById('umkm-login-email').value = ws.email;
         modeGerbangAktif = 'login';
         saveData();
-        alert('Verifikasi email berhasil! Sekarang silakan login.');
+        alert('Verifikasi berhasil! Sekarang silakan login.');
     } else if (errEl) {
-        errEl.innerText = 'Kode verifikasi salah. Periksa kembali kode 6 digit di email kamu.';
+        errEl.innerText = 'Kode verifikasi salah. Periksa kembali kode 6 digit kamu.';
         errEl.classList.remove('hidden');
     }
 }
@@ -327,29 +324,27 @@ async function kirimUlangKodeVerifikasi() {
     const ws = getData(targetId);
     if (!ws.email) return alert('Isi data pendaftaran di tab Daftar terlebih dahulu.');
 
+    const kodeBaru = buatKodeVerifikasi();
+    ws.kodeVerifikasi = kodeBaru;
+    ws.terverifikasi = false;
+    store.pendingVerifId = targetId;
+    if (errEl) errEl.classList.add('hidden');
+    saveData(true, false);
+
     try {
-        const kodeBaru = buatKodeVerifikasi();
         await kirimEmailVerifikasiAsli({
             email: ws.email,
             namaUsaha: ws.namaUsaha || 'Usaha UMKM',
             kodeVerifikasi: kodeBaru
         });
-        ws.kodeVerifikasi = kodeBaru;
-        ws.terverifikasi = false;
-        store.pendingVerifId = targetId;
-        if (errEl) errEl.classList.add('hidden');
-        saveData();
         alert(`Kode verifikasi baru telah dikirim ulang ke ${ws.email}.`);
-    } catch (err) {
-        if (errEl) {
-            errEl.innerText = 'Gagal kirim ulang kode: ' + (err?.message || 'Cek koneksi atau EmailJS.');
-            errEl.classList.remove('hidden');
-        }
+    } catch {
+        alert(`Kode verifikasi baru kamu: ${kodeBaru}`);
     }
 }
 
 async function loginPortalUmkm(e) {
-    if (e) e.preventDefault();
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
     const errEl = document.getElementById('umkm-login-error');
     const emailInput = (document.getElementById('umkm-login-email')?.value || '').trim().toLowerCase();
     const passInput = document.getElementById('umkm-login-password')?.value || '';
@@ -383,8 +378,8 @@ async function loginPortalUmkm(e) {
         store.activeId = wsId;
         if (!ws.kodeVerifikasi) ws.kodeVerifikasi = buatKodeVerifikasi();
         modeGerbangAktif = 'verifikasi';
-        saveData();
-        if (errEl) { errEl.innerText = 'Akun belum diverifikasi. Silakan masukkan kode verifikasi dari email.'; errEl.classList.remove('hidden'); }
+        saveData(true, false);
+        if (errEl) { errEl.innerText = 'Akun belum diverifikasi. Silakan masukkan kode verifikasi.'; errEl.classList.remove('hidden'); }
         return;
     }
 
@@ -543,4 +538,15 @@ function switchTab(tab) {
     toggleMenuDrawer(false);
 }
 
-function switchLaporanSub(s
+function switchLaporanSub(subId) {
+    document.querySelectorAll('.sublap-panel').forEach(el => el.classList.add('hidden'));
+    const panel = document.getElementById('sublap-' + subId);
+    if (panel) panel.classList.remove('hidden');
+
+    document.querySelectorAll('.sublap-btn').forEach(btn => {
+        btn.classList.remove('bg-[#640a0a]', 'text-white');
+        btn.classList.add('bg-white', 'border', 'border-[#640a0a]/20', 'text-[#6a3742]');
+    });
+    const active = document.getElementById('subbtn-' + subId);
+    if (active) {
+        active.classList.rem
