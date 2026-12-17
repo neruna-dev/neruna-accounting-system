@@ -402,6 +402,7 @@ async function checkoutPesanan() {
     const catatanUmum = document.getElementById('order-catatan-umum')?.value.trim() || '';
     const metode = document.getElementById('order-metode')?.value || 'Cash (Tunai)';
     const refBayar = (document.getElementById('order-ref-bayar')?.value || '').trim();
+    const buyerDeviceId = typeof getBuyerDeviceId === 'function' ? getBuyerDeviceId() : '';
 
     const subtotal = data.keranjang.reduce((acc, i) => acc + (i.hargaJual * i.qty), 0);
     const total = subtotal + ongkir;
@@ -409,6 +410,7 @@ async function checkoutPesanan() {
 
     const pesananBaru = {
         id: Date.now(),
+        buyerDeviceId,
         kodeOrder,
         tanggal: new Date().toISOString().split('T')[0],
         waktu: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
@@ -436,7 +438,7 @@ async function checkoutPesanan() {
         await kirimPesananKeCloud(pesananBaru, store.activeId);
     }
 
-    alert(`Pesanan ${kodeOrder} dibuat! Pantau status pembayaran di bagian Riwayat & Nota Pesanan.`);
+    alert(`Pesanan ${kodeOrder} dibuat! Pantau status pembayaran di bagian Riwayat Pesanan & Nota Saya.`);
 }
 
 async function konfirmasiPembayaranPembeli(pesananId) {
@@ -515,4 +517,4 @@ function bukaNotaPesanan(pesananId) {
 function tutupNotaPesanan() {
     notaAktifId = null;
     renderAll();
-}
+        }
