@@ -13,6 +13,12 @@ import {
   doc,
   setDoc,
   getDoc,
+  collection,
+  query,
+  where,
+  getDocs,
+  onSnapshot,
+  updateDoc,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
@@ -30,14 +36,35 @@ const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 
+export function buatSlugUmkm(namaUsaha = "") {
+  const dasar = String(namaUsaha)
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+  return dasar || "umkm";
+}
+
+export function buatSlugUnikUmkm(namaUsaha = "", uid = "") {
+  const dasar = buatSlugUmkm(namaUsaha);
+  const akhiran = String(uid || "").replace(/[^a-zA-Z0-9]/g, "").slice(-4).toLowerCase();
+  return akhiran ? `${dasar}-${akhiran}` : dasar;
+}
+
 export async function daftarFirebase({ namaUsaha, email, password }) {
   const cleanEmail = email.trim().toLowerCase();
+  const cleanNama = namaUsaha.trim();
   const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
   await sendEmailVerification(cred.user);
 
+  const slug = buatSlugUnikUmkm(cleanNama, cred.user.uid);
+
   await setDoc(doc(db, "workspaces", cred.user.uid), {
     ownerUid: cred.user.uid,
-    namaUsaha: namaUsaha.trim(),
+    slug,
+    namaUsaha: cleanNama,
     email: cleanEmail,
     terverifikasi: false,
     createdAt: serverTimestamp()
@@ -55,12 +82,21 @@ export async function loginFirebase({ email, password }) {
     throw new Error("Email belum diverifikasi. Cek Inbox atau folder Spam lalu klik link verifikasi.");
   }
 
-  await setDoc(doc(db, "workspaces", cred.user.uid), {
+  const ref = doc(db, "workspaces", cred.user.uid);
+  const snapAwal = await getDoc(ref);
+  const dataAwal = snapAwal.exists() ? snapAwal.data() : {};
+  const namaUsaha = dataAwal.namaUsaha || "NERUNA";
+  const slug = dataAwal.slug || buatSlugUnikUmkm(namaUsaha, cred.user.uid);
+
+  await setDoc(ref, {
+    ownerUid: cred.user.uid,
+    namaUsaha,
+    slug,
     terverifikasi: true,
     lastLoginAt: serverTimestamp()
   }, { merge: true });
 
-  const snap = await getDoc(doc(db, "workspaces", cred.user.uid));
+  const snap = await getDoc(ref);
   return { user: cred.user, profile: snap.exists() ? snap.data() : null };
 }
 
@@ -77,4 +113,79 @@ export async function logoutFirebase() {
 
 export function pantauAuthFirebase(callback) {
   return onAuthStateChanged(auth, callback);
+}
+
+export async function simpanDataTokoPublik(uid, payload = {}) {
+  if (!uid) throw new Error("UID usaha tidak ditemukan.");
+  const ref = doc(db, "workspaces", uid);
+  const snap = await getDoc(ref);
+  const existing = snap.exists() ? snap.data() : {};
+  const namaUsaha = payload.namaUsaha ?? existing.namaUsaha ?? "NERUNA";
+  const slug = payload.slug || existing.slug || buatSlugUnikUmkm(namaUsaha, uid);
+
+  await setDoc(ref, {
+    ownerUid: uid,
+    namaUsaha,
+    slug,
+    infoPembayaran: payload.infoPembayaran ?? existing.infoPembayaran ?? {},
+    produkKatalog: payload.produkKatalog ?? existing.produkKatalog ?? [],
+    updatedAt: serverTimestamp()
+  }, { merge: true });
+
+  return { slug, namaUsaha };
+}
+
+export async function ambilDataTokoPublik(identifier = "") {
+  const cleanId = String(identifier || "").trim();
+  if (!cleanId) return null;
+
+  const byUid = await getDoc(doc(db, "workspaces", cleanId));
+  if (byUid.exists()) {
+    return { id: byUid.id, ...byUid.data() };
+  }
+
+  const q = query(collection(db, "workspaces"), where("slug", "==", cleanId.toLowerCase()));
+  const querySnap = await getDocs(q);
+  if (!querySnap.empty) {
+    const firstDoc = querySnap.docs[0];
+    return { id: firstDoc.id, ...firstDoc.data() };
+  }
+
+  return null;
+}
+
+export async function kirimPesananPublik(umkmUid, pesanan = {}) {
+  if (!umkmUid) throw new Error("Identitas UMKM tidak valid.");
+  const orderId = pesanan.kode || `NRN-${Date.now().toString().slice(-6)}`;
+  const orderRef = doc(db, "workspaces", umkmUid, "pesanan", orderId);
+
+  await setDoc(orderRef, {
+    ...pesanan,
+    kode: orderId,
+    umkmUid,
+    status: "Menunggu Konfirmasi",
+    lunas: false,
+    createdAt: serverTimestamp()
+  });
+
+  return orderId;
+}
+
+export function pantauPesananUmkm(umkmUid, callback) {
+  if (!umkmUid) return () => {};
+  const colRef = collection(db, "workspaces", umkmUid, "pesanan");
+  return onSnapshot(colRef, (snapshot) => {
+    const daftar = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+    callback(daftar);
+  });
+}
+
+export async function konfirmasiLunasPesanan(umkmUid, orderId) {
+  if (!umkmUid || !orderId) throw new Error("Data pesanan tidak lengkap.");
+  const orderRef = doc(db, "workspaces", umkmUid, "pesanan", orderId);
+  await updateDoc(orderRef, {
+    status: "Lunas",
+    lunas: true,
+    confirmedAt: serverTimestamp()
+  });
 }
