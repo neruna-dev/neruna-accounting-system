@@ -496,7 +496,7 @@
         });
       }
 
-      window.daftarAkunUmkm = async function (e) {
+            window.daftarAkunUmkm = async function (e) {
         e.preventDefault();
         const errEl = document.getElementById("daftar-error");
         const btnEl = e.target.querySelector('button[type="submit"]');
@@ -518,28 +518,47 @@
         if (btnEl) { btnEl.disabled = true; btnEl.innerText = "Mendaftarkan..."; }
 
         try {
-          const user = await daftarFirebase({ namaUsaha: nama, email, password: pass });
-          const slug = buatSlugUnikUmkm(nama, user.uid);
-          if (typeof store !== "undefined" && typeof getData === "function") {
-            const data = getData();
-            data.namaUsaha = nama;
-            data.slug = slug;
-            data.email = email;
-            data.terverifikasi = false;
-            if (typeof saveData === "function") saveData(false);
+          const hasilDaftar = await daftarFirebase({ namaUsaha: nama, email, password: pass });
+          const user = hasilDaftar?.user || hasilDaftar || auth.currentUser;
+          const uid = user?.uid || "";
+          const slug = uid ? buatSlugUnikUmkm(nama, uid) : "";
+
+          try {
+            if (typeof store !== "undefined" && typeof getData === "function") {
+              const data = getData();
+              data.namaUsaha = nama;
+              if (slug) data.slug = slug;
+              data.email = email;
+              data.terverifikasi = false;
+              if (typeof saveData === "function") saveData(false);
+            }
+          } catch (eStore) {
+            console.warn("Sinkron store lokal gagal:", eStore);
           }
+
           if (document.getElementById("verif-email-tujuan")) {
             document.getElementById("verif-email-tujuan").innerText = email;
           }
-          if (typeof setModeGerbang === "function") setModeGerbang("verifikasi");
-          alert(`Akun dibuat! Link verifikasi sudah dikirim ke ${email}. Klik link di email lalu login.`);
+          if (typeof setModeGerbang === "function") {
+            setModeGerbang("verifikasi");
+          } else {
+            document.getElementById("panel-auth-login")?.classList.add("hidden");
+            document.getElementById("panel-auth-daftar")?.classList.add("hidden");
+            document.getElementById("panel-auth-verifikasi")?.classList.remove("hidden");
+          }
+
+          alert(`Akun dibuat! Tautan verifikasi dikirim ke ${email}. Klik tautannya di email (cek juga folder Spam), lalu login.`);
         } catch (err) {
+          console.error("Error daftarAkunUmkm:", err);
           if (errEl) {
-            errEl.innerText = err?.message || "Gagal daftar di Firebase.";
+            errEl.innerText = err?.message || "Gagal mendaftarkan akun di Firebase.";
             errEl.classList.remove("hidden");
           }
         } finally {
-          if (btnEl) { btnEl.disabled = false; btnEl.innerText = "Daftar & Kirim Kode Verifikasi"; }
+          if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.innerText = "Daftar & Kirim Tautan Verifikasi";
+          }
         }
       };
 
