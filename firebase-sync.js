@@ -1,28 +1,25 @@
-const FIREBASE_CONFIG = {
-    apiKey: "AIzaSyDWyl8YKQPycjmjRlk95I40Y1bHL4hdLkQ",
-    authDomain: "neruna-b6b94.firebaseapp.com",
-    projectId: "neruna-b6b94",
-    storageBucket: "neruna-b6b94.firebasestorage.app",
-    messagingSenderId: "436121053691",
-    appId: "1:436121053691:web:7de133ae552f775e6b835e",
-    measurementId: "G-TFES7VQ9BK"
-};
-
 let dbFirestore = null;
 let unsubscribeWorkspace = null;
 let unsubscribeOrders = null;
 
+// Ganti nilai di bawah ini dengan config proyek Firebase milikmu
+const FIREBASE_CONFIG = {
+    apiKey: 'ISI_API_KEY_FIREBASE',
+    authDomain: 'ISI_PROJECT_ID.firebaseapp.com',
+    projectId: 'ISI_PROJECT_ID',
+    storageBucket: 'ISI_PROJECT_ID.firebasestorage.app',
+    messagingSenderId: 'ISI_SENDER_ID',
+    appId: 'ISI_APP_ID'
+};
+
 function initFirebaseFirestore() {
-    try {
-        if (!window.firebase || typeof FIREBASE_CONFIG === "undefined") return null;
-        if (!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.startsWith("GANTI_")) return null;
-        if (!firebase.apps.length) {
-            firebase.initializeApp(FIREBASE_CONFIG);
-        }
-        dbFirestore = firebase.firestore();
-        return dbFirestore;
-    } catch (err) {
-        console.warn("Inisialisasi Firebase gagal, memakai penyimpanan lokal:", err);
-        return null;
+    if (dbFirestore) return dbFirestore;
+    if (!window.firebase || !window.firebase.firestore) return null;
+    if (!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.startsWith('ISI_')) return null;
+
+    if (!firebase.apps.length) {
+        firebase.initializeApp(FIREBASE_CONFIG);
     }
+    dbFirestore = firebase.firestore();
+    return dbFirestore;
 }
