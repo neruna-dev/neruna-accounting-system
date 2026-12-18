@@ -887,6 +887,30 @@
 
         const errEl = document.getElementById("daftar-error");
         const btnEl = e.target?.querySelector('button[type="submit"]') || document.querySelector('#form-daftar-umkm button[type="submit"]');
+    <script src="./store.js"></script>
+    <script src="./bom.js"></script>
+    <script src="./laporan.js"></script>
+    <script type="module">
+      import {
+        daftarFirebase,
+        loginFirebase,
+        kirimUlangVerifikasiFirebase,
+        logoutFirebase
+      } from "./firebase-config.js";
+
+      function kePanelVerifikasi(email) {
+        if (document.getElementById("verif-email-tujuan")) {
+          document.getElementById("verif-email-tujuan").innerText = email;
+        }
+        if (typeof setModeGerbang === "function") {
+          setModeGerbang("verifikasi");
+        }
+      }
+
+      window.daftarAkunUmkm = async function (e) {
+        e.preventDefault();
+        const errEl = document.getElementById("daftar-error");
+        const btnEl = e.target.querySelector('button[type="submit"]');
         const nama = (document.getElementById("daftar-nama-usaha")?.value || "").trim();
         const email = (document.getElementById("daftar-email")?.value || "").trim().toLowerCase();
         const pass = document.getElementById("daftar-password")?.value || "";
@@ -902,65 +926,36 @@
         }
 
         if (errEl) errEl.classList.add("hidden");
-        if (btnEl) {
-          btnEl.disabled = true;
-          btnEl.innerText = "Mendaftarkan...";
-        }
-
-        let akunSudahTerbuat = false;
+        if (btnEl) { btnEl.disabled = true; btnEl.innerText = "Mendaftarkan..."; }
 
         try {
-          const prosesDaftar = Promise.resolve().then(() =>
-            daftarFirebase({ namaUsaha: nama, email, password: pass })
-          );
+          const prosesDaftar = daftarFirebase({ namaUsaha: nama, email, password: pass });
           const batasWaktu = new Promise((_, reject) =>
             setTimeout(() => reject(new Error("TIMEOUT_DAFTAR")), 8000)
           );
+          await Promise.race([prosesDaftar, batasWaktu]);
 
-          const hasilDaftar = await Promise.race([prosesDaftar, batasWaktu]);
-          const user = hasilDaftar?.user || hasilDaftar || auth.currentUser;
-          akunSudahTerbuat = Boolean(user || auth.currentUser);
-
-          const uid = user?.uid || auth.currentUser?.uid || "";
-          const slug = uid ? buatSlugUnikUmkm(nama, uid) : "";
-
-          try {
-            if (typeof store !== "undefined" && typeof getData === "function") {
-              const data = getData();
-              data.namaUsaha = nama;
-              if (slug) data.slug = slug;
-              data.email = email;
-              data.terverifikasi = false;
-              if (typeof saveData === "function") saveData(false);
-            }
-          } catch {}
-
-          bukaPanelVerifikasiLangsung(email);
-          alert(`Akun dibuat! Tautan verifikasi dikirim ke ${email}. Klik tautannya di email (cek juga folder Spam), lalu login.`);
+          if (typeof store !== "undefined" && typeof getData === "function") {
+            const data = getData();
+            data.namaUsaha = nama;
+            data.email = email;
+            data.terverifikasi = false;
+            if (typeof saveData === "function") saveData(false);
+          }
+          kePanelVerifikasi(email);
+          alert(`Akun dibuat! Link verifikasi sudah dikirim ke ${email}. Klik link di email lalu login.`);
         } catch (err) {
-          if (err?.message === "TIMEOUT_DAFTAR" || auth.currentUser || akunSudahTerbuat) {
-            bukaPanelVerifikasiLangsung(email);
-            alert(`Akun kemungkinan sudah terdaftar di Firebase. Silakan cek email ${email} (termasuk Spam) untuk tautan verifikasi lalu login.`);
-          } else if (err?.code === "auth/email-already-in-use") {
-            bukaPanelVerifikasiLangsung(email);
-            if (errEl) {
-              errEl.innerText = "Email ini sudah terdaftar. Silakan cek email verifikasi atau masuk ke tab Login.";
-              errEl.classList.remove("hidden");
-            }
-          } else {
-            if (errEl) {
-              errEl.innerText = err?.message || "Gagal mendaftarkan akun di Firebase.";
-              errEl.classList.remove("hidden");
-            }
+          if (err?.message === "TIMEOUT_DAFTAR") {
+            kePanelVerifikasi(email);
+            alert(`Akun kemungkinan sudah tercatat di Firebase. Silakan cek email ${email} (termasuk Spam) lalu login.`);
+          } else if (errEl) {
+            errEl.innerText = err?.message || "Gagal daftar di Firebase.";
+            errEl.classList.remove("hidden");
           }
         } finally {
-          if (btnEl) {
-            btnEl.disabled = false;
-            btnEl.innerText = "Daftar & Kirim Tautan Verifikasi";
-          }
+          if (btnEl) { btnEl.disabled = false; btnEl.innerText = "Daftar & Kirim Tautan Verifikasi"; }
         }
       };
-
 
       window.loginPortalUmkm = async function (e) {
         if (e) e.preventDefault();
@@ -971,15 +966,11 @@
         if (errEl) errEl.classList.add("hidden");
         try {
           const { user, profile } = await loginFirebase({ email, password });
-          uidAktif = user.uid;
-          const slug = profile?.slug || buatSlugUnikUmkm(profile?.namaUsaha || "NERUNA", user.uid);
-
           if (typeof store !== "undefined" && typeof AUTH_SESSION_KEY !== "undefined") {
             const wsId = user.uid;
             store.workspaces[wsId] = {
               ...(store.workspaces[store.activeId] || {}),
               namaUsaha: profile?.namaUsaha || store.workspaces[store.activeId]?.namaUsaha || "NERUNA",
-              slug,
               email: user.email,
               terverifikasi: true
             };
@@ -987,13 +978,8 @@
             sessionStorage.setItem(AUTH_SESSION_KEY, wsId);
             if (typeof saveData === "function") saveData(false);
           }
-
-          aktifkanListenerPesananIndex(user.uid);
-          await sinkronkanTokoDariIndex();
-
           if (typeof perbaruiStatusGerbangUmkm === "function") perbaruiStatusGerbangUmkm();
           if (typeof renderAll === "function") renderAll();
-          renderTabelPesananIndex();
         } catch (err) {
           if (errEl) {
             errEl.innerText = err?.message || "Login gagal.";
@@ -1012,27 +998,11 @@
       };
 
       window.kunciPortalUmkm = async function () {
-        if (unsubPesananIndex) unsubPesananIndex();
-        uidAktif = null;
-        daftarPesananIndex = [];
         await logoutFirebase();
         if (typeof AUTH_SESSION_KEY !== "undefined") sessionStorage.removeItem(AUTH_SESSION_KEY);
         if (typeof setModeGerbang === "function") setModeGerbang("login");
         if (typeof perbaruiStatusGerbangUmkm === "function") perbaruiStatusGerbangUmkm();
       };
-
-            pantauAuthFirebase(async (user) => {
-        if (user) {
-          uidAktif = user.uid;
-          perbaruiLinkOrderIndex();
-          if (user.emailVerified) {
-            aktifkanListenerPesananIndex(user.uid);
-            await sinkronkanTokoDariIndex();
-            renderTabelPesananIndex();
-          }
-        }
-      });
-
     </script>
 </body>
 </html>
