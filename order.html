@@ -52,16 +52,45 @@
                     NERUNA
                 </p>
             </div>
+            <div class="flex items-center gap-2 text-[11px] font-bold">
+                <span id="order-badge-toko" class="px-3 py-1.5 rounded-full bg-[#F7E8EA] text-[#640a0a] border border-[#640a0a]/15">
+                    Memuat Toko...
+                </span>
+            </div>
         </div>
     </header>
 
     <main class="max-w-6xl mx-auto px-6 py-7 space-y-6">
         <div id="order-alert-toko" class="hidden rounded-2xl p-4 bg-amber-50 border border-amber-300 text-amber-900 text-xs font-semibold"></div>
 
+        <!-- Dashboard Ringkas Pelanggan -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs anim-fade-up">
+            <div class="soft-card rounded-2xl p-4">
+                <p class="text-[10px] font-bold uppercase text-[#6a3742]">Menu Tersedia</p>
+                <p id="dash-order-menu" class="text-2xl font-extrabold text-[#640a0a] mt-1 tabular-nums">0</p>
+                <p class="text-[11px] text-[#6a3742] mt-0.5">Siap dipesan langsung</p>
+            </div>
+            <div class="soft-card rounded-2xl p-4 bg-[#F7E8EA]/50">
+                <p class="text-[10px] font-bold uppercase text-[#6a3742]">Isi Keranjang</p>
+                <p id="dash-order-keranjang" class="text-2xl font-extrabold text-[#640a0a] mt-1 tabular-nums">0 item</p>
+                <p id="dash-order-subtotal" class="text-[11px] text-[#6a3742] mt-0.5 tabular-nums">Rp 0</p>
+            </div>
+            <div class="soft-card rounded-2xl p-4">
+                <p class="text-[10px] font-bold uppercase text-[#6a3742]">Pesanan Saya</p>
+                <p id="dash-order-pesanan" class="text-2xl font-extrabold text-[#640a0a] mt-1 tabular-nums">0</p>
+                <p id="dash-order-status-ringkas" class="text-[11px] text-[#6a3742] mt-0.5">Tanpa wajib login</p>
+            </div>
+            <div class="rounded-2xl p-4 bg-[#640a0a] text-white">
+                <p class="text-[10px] font-bold uppercase text-[#F7E8EA]">Tarif Ongkir Otomatis</p>
+                <p id="dash-order-ongkir" class="text-lg font-extrabold mt-1 tabular-nums">Rp 0</p>
+                <p id="dash-order-jarak-info" class="text-[11px] text-[#F7E8EA]/90 mt-0.5 truncate">≤2 km gratis • &gt;2–3 km Rp 2rb/km</p>
+            </div>
+        </section>
+
         <section class="soft-card rounded-2xl p-5 flex flex-wrap justify-between items-center gap-4 anim-fade-up">
             <div>
-                <h1 class="font-editorial text-2xl md:text-3xl font-bold text-[#640a0a]">Pilih Menu Favoritmu</h1>
-                <p class="text-xs text-[#6a3742] mt-0.5">Pilih metode bayar (QRIS, Transfer Bank, atau Cash), lampirkan bukti bayar jika ada, lalu tunggu konfirmasi lunas dari penjual.</p>
+                <h1 id="order-judul-halaman" class="font-editorial text-2xl md:text-3xl font-bold text-[#640a0a]">Pilih Menu Favoritmu</h1>
+                <p class="text-xs text-[#6a3742] mt-0.5">Pesan langsung tanpa ribet login. Pilih metode bayar (QRIS, Transfer Bank, atau Cash), lampirkan bukti bayar jika ada, lalu tunggu konfirmasi lunas dari penjual.</p>
             </div>
             <div class="relative w-full sm:w-72">
                 <i data-lucide="search" class="w-4 h-4 text-[#6a3742] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
@@ -117,6 +146,18 @@
                         </div>
                     </div>
 
+                    <div id="wrap-ongkir" class="hidden p-3 rounded-xl bg-[#FDF8F5] border border-[#640a0a]/20 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-[#640a0a]">Lokasi Antar &amp; Ongkir Otomatis</span>
+                            <button type="button" onclick="deteksiLokasiPembeli()" class="px-2.5 py-1 rounded-full bg-[#640a0a] text-white font-bold text-[10px] hover:bg-[#6a3742] btn-press">
+                                Ambil Lokasi Saya
+                            </button>
+                        </div>
+                        <input type="text" id="order-alamat-antar" placeholder="Alamat lengkap / patokan rumah..." class="w-full px-3 py-1.5 rounded-xl bg-white border border-[#640a0a]/20">
+                        <p id="order-info-jarak" class="text-[11px] text-[#6a3742]">Klik "Ambil Lokasi Saya" untuk menghitung jarak &amp; ongkir otomatis.</p>
+                        <input type="hidden" id="order-ongkir" value="0">
+                    </div>
+
                     <div id="box-bayar-qris" class="hidden p-3 rounded-xl bg-[#FDF8F5] border border-[#640a0a]/20 space-y-2 text-center">
                         <p id="info-qris-label" class="font-bold text-[#640a0a]">QRIS NERUNA</p>
                         <div id="info-qris-img-wrap"></div>
@@ -156,11 +197,6 @@
                         </div>
                     </div>
 
-                    <div id="wrap-ongkir" class="hidden">
-                        <label class="block font-bold mb-1">Ongkos Kirim (Rp)</label>
-                        <input type="number" id="order-ongkir" min="0" value="0" oninput="renderOrderPage()" class="w-full px-3 py-2 rounded-xl bg-white border border-[#640a0a]/20">
-                    </div>
-
                     <div>
                         <label class="block font-bold mb-1">Catatan Tambahan</label>
                         <input type="text" id="order-catatan-umum" placeholder="Contoh: Kirim jam 16.00" class="w-full px-3 py-2 rounded-xl bg-white border border-[#640a0a]/20">
@@ -194,7 +230,7 @@
             ambilDataTokoPublik,
             kirimPesananPublik,
             pantauPesananUmkm
-        } from "./js/firebase-config.js";
+        } from "./firebase-config.js";
 
         const params = new URLSearchParams(window.location.search);
         const umkmParam = (params.get("umkm") || "").trim();
@@ -205,6 +241,8 @@
         let unsubPesanan = null;
         let buktiBayarBase64 = "";
         let kodeUnikAktif = buatKodeUnikTigaDigit();
+        let jarakKmAktif = null;
+        let koordinatPembeli = null;
 
         const STORAGE_KODE_PESANAN = `neruna_kode_pesanan_${umkmParam || "default"}`;
 
@@ -223,6 +261,68 @@
                 .replace(/>/g, "&gt;")
                 .replace(/"/g, "&quot;");
         }
+
+        function hitungJarakKm(lat1, lon1, lat2, lon2) {
+            const R = 6371;
+            const toRad = (deg) => (deg * Math.PI) / 180;
+            const dLat = toRad(lat2 - lat1);
+            const dLon = toRad(lon2 - lon1);
+            const a =
+                Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c;
+        }
+
+        function hitungOngkirDariJarak(jarakKm) {
+            if (jarakKm === null || Number.isNaN(jarakKm)) return 0;
+            if (jarakKm <= 2) return 0;
+            const kmDitagih = Math.ceil(jarakKm) - 2;
+            return Math.max(1, kmDitagih) * 2000;
+        }
+
+        function ambilKoordinatPenjual() {
+            const loc = tokoAktif?.lokasi || tokoAktif?.infoPembayaran?.lokasi || null;
+            if (!loc) return null;
+            const lat = Number(loc.lat ?? loc.latitude);
+            const lng = Number(loc.lng ?? loc.lon ?? loc.longitude);
+            if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+            return { lat, lng };
+        }
+
+        window.deteksiLokasiPembeli = function () {
+            const infoEl = document.getElementById("order-info-jarak");
+            if (!navigator.geolocation) {
+                if (infoEl) infoEl.innerText = "Browser tidak mendukung GPS/lokasi otomatis.";
+                return;
+            }
+            if (infoEl) infoEl.innerText = "Mengambil titik lokasi kamu...";
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    koordinatPembeli = {
+                        lat: pos.coords.latitude,
+                        lng: pos.coords.longitude
+                    };
+                    const penjualLoc = ambilKoordinatPenjual();
+                    if (!penjualLoc) {
+                        jarakKmAktif = 0;
+                        if (infoEl) infoEl.innerText = "Lokasi kamu tersimpan. Titik penjual belum disetel (ongkir sementara Rp 0).";
+                    } else {
+                        jarakKmAktif = hitungJarakKm(penjualLoc.lat, penjualLoc.lng, koordinatPembeli.lat, koordinatPembeli.lng);
+                        const tarif = hitungOngkirDariJarak(jarakKmAktif);
+                        if (infoEl) {
+                            infoEl.innerText = `Jarak ${jarakKmAktif.toFixed(1)} km → Ongkir otomatis ${formatRupiah(tarif)}`;
+                        }
+                    }
+                    renderOrderPage();
+                },
+                () => {
+                    if (infoEl) infoEl.innerText = "Izin lokasi ditolak/gagal. Aktifkan GPS lalu coba lagi.";
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        };
 
         function ambilKodePesananTersimpan() {
             try {
@@ -292,10 +392,10 @@
             const layanan = document.getElementById("order-layanan")?.value;
             const wrap = document.getElementById("wrap-ongkir");
             if (!wrap) return;
-            wrap.classList.toggle("hidden", layanan !== "Pesan Antar");
-            if (layanan !== "Pesan Antar") {
-                const ongkirEl = document.getElementById("order-ongkir");
-                if (ongkirEl) ongkirEl.value = 0;
+            const isAntar = layanan === "Pesan Antar";
+            wrap.classList.toggle("hidden", !isAntar);
+            if (isAntar && jarakKmAktif === null) {
+                deteksiLokasiPembeli();
             }
             renderOrderPage();
         };
@@ -364,10 +464,12 @@
 
         function renderKatalogMenu() {
             const wrap = document.getElementById("order-katalog-list");
+            const dashMenuEl = document.getElementById("dash-order-menu");
             if (!wrap) return;
 
             const keyword = (document.getElementById("order-cari")?.value || "").trim().toLowerCase();
             const produkList = Array.isArray(tokoAktif?.produkKatalog) ? tokoAktif.produkKatalog : [];
+            if (dashMenuEl) dashMenuEl.innerText = String(produkList.length);
 
             const tersaring = produkList
                 .map((p, idx) => ({ ...p, _id: String(p.id ?? idx) }))
@@ -418,20 +520,35 @@
             const badgeEl = document.getElementById("order-badge-qty");
             const subEl = document.getElementById("order-subtotal");
             const ongkirTextEl = document.getElementById("order-ongkir-text");
+            const ongkirInputEl = document.getElementById("order-ongkir");
             const totalEl = document.getElementById("order-total-bayar");
             const kodeUnikEl = document.getElementById("order-kode-unik-tampil");
+            const dashKeranjangEl = document.getElementById("dash-order-keranjang");
+            const dashSubEl = document.getElementById("dash-order-subtotal");
+            const dashOngkirEl = document.getElementById("dash-order-ongkir");
+            const dashJarakEl = document.getElementById("dash-order-jarak-info");
 
             const totalQty = keranjang.reduce((acc, item) => acc + Number(item.qty || 0), 0);
             const subtotal = keranjang.reduce((acc, item) => acc + (Number(item.qty || 0) * Number(item.harga || 0)), 0);
             const layanan = document.getElementById("order-layanan")?.value;
-            const ongkir = layanan === "Pesan Antar" ? Math.max(0, Number(document.getElementById("order-ongkir")?.value || 0)) : 0;
+            const ongkir = layanan === "Pesan Antar" ? hitungOngkirDariJarak(jarakKmAktif) : 0;
             const totalBayar = subtotal + ongkir;
 
+            if (ongkirInputEl) ongkirInputEl.value = String(ongkir);
             if (kodeUnikEl) kodeUnikEl.innerText = kodeUnikAktif;
             if (badgeEl) badgeEl.innerText = `${totalQty} item`;
             if (subEl) subEl.innerText = formatRupiah(subtotal);
             if (ongkirTextEl) ongkirTextEl.innerText = formatRupiah(ongkir);
             if (totalEl) totalEl.innerText = formatRupiah(totalBayar);
+
+            if (dashKeranjangEl) dashKeranjangEl.innerText = `${totalQty} item`;
+            if (dashSubEl) dashSubEl.innerText = formatRupiah(subtotal);
+            if (dashOngkirEl) dashOngkirEl.innerText = formatRupiah(ongkir);
+            if (dashJarakEl) {
+                dashJarakEl.innerText = layanan === "Pesan Antar" && jarakKmAktif !== null
+                    ? `Jarak ${jarakKmAktif.toFixed(1)} km`
+                    : "≤2 km gratis • >2–3 km Rp 2rb/km";
+            }
 
             if (!listEl) return;
             if (keranjang.length === 0) {
@@ -504,17 +621,24 @@
 
         function renderStatusPesanan() {
             const wrap = document.getElementById("order-status-pesanan");
+            const dashPesananEl = document.getElementById("dash-order-pesanan");
+            const dashStatusEl = document.getElementById("dash-order-status-ringkas");
             if (!wrap) return;
 
             const kodeMilikPerangkat = ambilKodePesananTersimpan();
             const pesananTampil = daftarPesananSaya.filter((p) => kodeMilikPerangkat.includes(p.kode || p.id));
 
+            if (dashPesananEl) dashPesananEl.innerText = String(pesananTampil.length);
+            if (dashStatusEl) {
+                const lunasCount = pesananTampil.filter((p) => p.lunas === true || p.status === "Lunas").length;
+                dashStatusEl.innerText = pesananTampil.length > 0 ? `${lunasCount} lunas • ${pesananTampil.length - lunasCount} tunggu` : "Tanpa wajib login";
+            }
+
             if (pesananTampil.length === 0) {
                 wrap.innerHTML = `<p class="text-xs text-[#6a3742]">Belum ada pesanan yang dikirim dari perangkat ini.</p>`;
                 return;
             }
-
-            wrap.innerHTML = pesananTampil.map((p) => {
+wrap.innerHTML = pesananTampil.map((p) => {
                 const kode = p.kode || p.id;
                 const sudahLunas = Boolean(p.lunas === true || p.status === "Lunas");
                 const statusLabel = sudahLunas ? "Lunas" : "Menunggu Konfirmasi";
@@ -562,6 +686,13 @@
             const metodeBayar = document.getElementById("order-metode")?.value || "Cash (Tunai)";
             const refBayarInput = (document.getElementById("order-ref-bayar")?.value || "").trim();
             const refBayarFinal = refBayarInput || `Kode Unik ${kodeUnikAktif}`;
+            const layanan = document.getElementById("order-layanan")?.value || "Ambil Sendiri";
+            const alamatAntar = (document.getElementById("order-alamat-antar")?.value || "").trim();
+
+            if (layanan === "Pesan Antar" && !alamatAntar) {
+                alert("Silakan isi alamat antar untuk layanan Pesan Antar.");
+                return;
+            }
 
             const btn = document.getElementById("btn-kirim-pesanan");
             if (btn) {
@@ -571,10 +702,13 @@
 
             try {
                 const subtotal = keranjang.reduce((acc, item) => acc + (Number(item.qty || 0) * Number(item.harga || 0)), 0);
-                const layanan = document.getElementById("order-layanan")?.value || "Ambil Sendiri";
-                const ongkir = layanan === "Pesan Antar" ? Math.max(0, Number(document.getElementById("order-ongkir")?.value || 0)) : 0;
+                const ongkir = layanan === "Pesan Antar" ? hitungOngkirDariJarak(jarakKmAktif) : 0;
                 const totalBayar = subtotal + ongkir;
-                const catatan = (document.getElementById("order-catatan-umum")?.value || "").trim();
+                const catatanUmum = (document.getElementById("order-catatan-umum")?.value || "").trim();
+                const infoJarak = layanan === "Pesan Antar" && jarakKmAktif !== null
+                    ? `Jarak ${jarakKmAktif.toFixed(1)} km • Alamat: ${alamatAntar}`
+                    : "";
+                const catatanFinal = [infoJarak, catatanUmum].filter(Boolean).join(" | ");
 
                 const kodeBaru = await kirimPesananPublik(tokoAktif.ownerUid, {
                     namaPelanggan,
@@ -583,7 +717,7 @@
                     kodeUnik: kodeUnikAktif,
                     refBayar: refBayarFinal,
                     buktiBayarUrl: buktiBayarBase64 || "",
-                    catatan,
+                    catatan: catatanFinal,
                     items: keranjang.map((i) => ({ ...i })),
                     subtotal,
                     ongkir,
@@ -621,8 +755,11 @@
         async function inisialisasiHalamanOrder() {
             const alertBox = document.getElementById("order-alert-toko");
             const namaUsahaEl = document.getElementById("order-nama-usaha");
+            const badgeTokoEl = document.getElementById("order-badge-toko");
+            const judulEl = document.getElementById("order-judul-halaman");
 
             if (!umkmParam) {
+                if (badgeTokoEl) badgeTokoEl.innerText = "Tanpa Parameter UMKM";
                 if (alertBox) {
                     alertBox.classList.remove("hidden");
                     alertBox.innerText = "Parameter ?umkm= belum ada di link. Pastikan kamu membuka tautan pesanan khusus dari UMKM terkait.";
@@ -634,6 +771,7 @@
             try {
                 const dataToko = await ambilDataTokoPublik(umkmParam);
                 if (!dataToko) {
+                    if (badgeTokoEl) badgeTokoEl.innerText = "Toko Tidak Ditemukan";
                     if (alertBox) {
                         alertBox.classList.remove("hidden");
                         alertBox.innerText = `Data UMKM "${umkmParam}" tidak ditemukan. Periksa kembali tautan yang dibagikan penjual.`;
@@ -643,8 +781,11 @@
                 }
 
                 tokoAktif = dataToko;
-                if (namaUsahaEl) namaUsahaEl.innerText = dataToko.namaUsaha || "NERUNA";
-                document.title = `${dataToko.namaUsaha || "NERUNA"} — Pesan Menu`;
+                const namaUsaha = dataToko.namaUsaha || "NERUNA";
+                if (namaUsahaEl) namaUsahaEl.innerText = namaUsaha;
+                if (badgeTokoEl) badgeTokoEl.innerText = `Toko: ${namaUsaha}`;
+                if (judulEl) judulEl.innerText = `Pilih Menu ${namaUsaha}`;
+                document.title = `${namaUsaha} — Pesan Menu`;
 
                 toggleInfoBayarOrder();
                 toggleOngkirOrder();
@@ -657,6 +798,7 @@
 
                 renderOrderPage();
             } catch (err) {
+                if (badgeTokoEl) badgeTokoEl.innerText = "Gagal Memuat";
                 if (alertBox) {
                     alertBox.classList.remove("hidden");
                     alertBox.innerText = `Gagal memuat data toko: ${err?.message || "Terjadi kesalahan"}`;
