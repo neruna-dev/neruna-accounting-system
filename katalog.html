@@ -34,7 +34,7 @@
     </style>
 </head>
 <body class="min-h-screen">
-        <section id="umkm-auth-gate" class="min-h-screen flex items-center justify-center p-6 text-xs">
+    <section id="umkm-auth-gate" class="min-h-screen flex items-center justify-center p-6 text-xs">
         <div class="soft-card rounded-3xl p-7 max-w-md w-full space-y-4">
             <div class="text-center space-y-1">
                 <span class="inline-block px-3 py-1 rounded-full bg-[#F7E8EA] text-[#640a0a] font-bold text-[10px] uppercase tracking-wider">
@@ -104,11 +104,16 @@
     <div id="umkm-protected-content" class="hidden">
         <header class="sticky top-0 z-20 bg-[#FDF8F5]/95 backdrop-blur border-b border-[#640a0a]/15">
             <div class="max-w-6xl mx-auto px-6 py-4 flex flex-wrap justify-between items-center gap-4">
-                <div>
-                    <span class="text-[10px] uppercase tracking-widest font-bold text-[#6a3742]">NERUNA • Katalog Penjual</span>
-                    <p id="katalog-nama-usaha" class="font-editorial italic text-2xl md:text-3xl font-bold text-[#640a0a] leading-none mt-0.5">
-                        NERUNA
-                    </p>
+                <div class="flex items-center gap-3">
+                    <button type="button" onclick="toggleMenuKatalog()" aria-label="Buka menu navigasi" class="w-10 h-10 rounded-xl bg-[#F7E8EA] text-[#640a0a] border border-[#640a0a]/20 flex items-center justify-center font-bold shrink-0">
+                        &#9776;
+                    </button>
+                    <div>
+                        <span class="text-[10px] uppercase tracking-widest font-bold text-[#6a3742]">NERUNA • Katalog Penjual</span>
+                        <p id="katalog-nama-usaha" class="font-editorial italic text-2xl md:text-3xl font-bold text-[#640a0a] leading-none mt-0.5">
+                            NERUNA
+                        </p>
+                    </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
                     <a href="order.html" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-full bg-[#F7E8EA] text-[#640a0a] border border-[#640a0a]/20 hover:bg-[#640a0a] hover:text-white transition">
@@ -122,41 +127,55 @@
                     </button>
                 </div>
             </div>
+
+            <div id="menu-katalog-panel" class="hidden max-w-6xl mx-auto px-6 pb-4">
+                <div class="flex flex-wrap gap-2 bg-[#FDF8F5] p-2.5 rounded-2xl border border-[#640a0a]/15 text-xs font-bold">
+                    <button type="button" id="btn-bagian-ringkasan" onclick="bukaBagianKatalog('ringkasan')" class="px-4 py-2 rounded-xl bg-[#640a0a] text-white">
+                        Ringkasan & Pesanan
+                    </button>
+                    <button type="button" id="btn-bagian-menu" onclick="bukaBagianKatalog('menu')" class="px-4 py-2 rounded-xl bg-[#F7E8EA] text-[#640a0a]">
+                        Kelola Menu
+                    </button>
+                    <button type="button" id="btn-bagian-bayar" onclick="bukaBagianKatalog('bayar')" class="px-4 py-2 rounded-xl bg-[#F7E8EA] text-[#640a0a]">
+                        QRIS & Rekening
+                    </button>
+                </div>
+            </div>
         </header>
 
         <main class="max-w-6xl mx-auto px-6 py-7 space-y-6 text-xs">
-            <div class="soft-card rounded-2xl p-4 flex flex-wrap justify-between items-center gap-3">
-                <div>
-                    <h1 class="font-editorial text-2xl md:text-3xl font-bold text-[#640a0a]">Katalog Penjual & Ringkasan Pesanan</h1>
-                    <p class="text-[#6a3742]">Pantau jumlah pesanan masuk, atur QRIS/rekening pembayaran, dan kelola menu jualan.</p>
+            <div id="bagian-katalog-ringkasan" class="katalog-bagian space-y-6">
+                <div class="soft-card rounded-2xl p-4 flex flex-wrap justify-between items-center gap-3">
+                    <div>
+                        <h1 class="font-editorial text-2xl md:text-3xl font-bold text-[#640a0a]">Katalog Penjual & Ringkasan Pesanan</h1>
+                        <p class="text-[#6a3742]">Pantau jumlah pesanan masuk, atur QRIS/rekening pembayaran, dan kelola menu jualan.</p>
+                    </div>
+                    <div class="flex items-center gap-2 bg-[#FDF8F5] border border-[#640a0a]/20 rounded-full px-4 py-2">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-[#640a0a]"></i>
+                        <input type="text" id="katalog-nama-input" onchange="simpanNamaUsaha('katalog-nama-input')" placeholder="Nama brand / usaha..." class="font-bold text-[#640a0a] bg-transparent focus:outline-none">
+                    </div>
                 </div>
-                <div class="flex items-center gap-2 bg-[#FDF8F5] border border-[#640a0a]/20 rounded-full px-4 py-2">
-                    <i data-lucide="sparkles" class="w-4 h-4 text-[#640a0a]"></i>
-                    <input type="text" id="katalog-nama-input" onchange="simpanNamaUsaha('katalog-nama-input')" placeholder="Nama brand / usaha..." class="font-bold text-[#640a0a] bg-transparent focus:outline-none">
-                </div>
-            </div>
 
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div class="soft-card p-4 rounded-2xl">
-                    <p class="text-[10px] font-bold uppercase text-[#6a3742]">Total Pesanan</p>
-                    <p id="katalog-stat-total" class="text-2xl font-extrabold text-[#640a0a] mt-1 tabular-nums">0</p>
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="soft-card p-4 rounded-2xl">
+                        <p class="text-[10px] font-bold uppercase text-[#6a3742]">Total Pesanan</p>
+                        <p id="katalog-stat-total" class="text-2xl font-extrabold text-[#640a0a] mt-1 tabular-nums">0</p>
+                    </div>
+                    <div class="soft-card p-4 rounded-2xl bg-[#F7E8EA]/50">
+                        <p class="text-[10px] font-bold uppercase text-[#6a3742]">Menunggu Konfirmasi</p>
+                        <p id="katalog-stat-menunggu" class="text-2xl font-extrabold text-amber-800 mt-1 tabular-nums">0</p>
+                    </div>
+                    <div class="soft-card p-4 rounded-2xl">
+                        <p class="text-[10px] font-bold uppercase text-[#6a3742]">Pesanan Lunas</p>
+                        <p id="katalog-stat-lunas" class="text-2xl font-extrabold text-emerald-800 mt-1 tabular-nums">0</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-[#640a0a] text-white">
+                        <p class="text-[10px] font-bold uppercase text-[#F7E8EA]">Omzet Lunas</p>
+                        <p id="katalog-stat-omzet" class="text-lg font-extrabold mt-1 tabular-nums">Rp 0</p>
+                    </div>
                 </div>
-                <div class="soft-card p-4 rounded-2xl bg-[#F7E8EA]/50">
-                    <p class="text-[10px] font-bold uppercase text-[#6a3742]">Menunggu Konfirmasi</p>
-                    <p id="katalog-stat-menunggu" class="text-2xl font-extrabold text-amber-800 mt-1 tabular-nums">0</p>
-                </div>
-                <div class="soft-card p-4 rounded-2xl">
-                    <p class="text-[10px] font-bold uppercase text-[#6a3742]">Pesanan Lunas</p>
-                    <p id="katalog-stat-lunas" class="text-2xl font-extrabold text-emerald-800 mt-1 tabular-nums">0</p>
-                </div>
-                <div class="p-4 rounded-2xl bg-[#640a0a] text-white">
-                    <p class="text-[10px] font-bold uppercase text-[#F7E8EA]">Omzet Lunas</p>
-                    <p id="katalog-stat-omzet" class="text-lg font-extrabold mt-1 tabular-nums">Rp 0</p>
-                </div>
-            </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div class="lg:col-span-2 soft-card rounded-2xl overflow-hidden">
+                <div class="soft-card rounded-2xl overflow-hidden">
                     <div class="px-5 py-3.5 bg-[#F7E8EA]/60 border-b border-[#640a0a]/15 flex justify-between items-center">
                         <h2 class="font-editorial text-xl font-bold text-[#640a0a]">Pesanan Masuk Terbaru</h2>
                         <a href="index.html" class="text-[11px] font-bold text-[#640a0a] hover:underline">Buka Pencatatan Lengkap →</a>
@@ -176,8 +195,10 @@
                         </table>
                     </div>
                 </div>
+            </div>
 
-                <form onsubmit="simpanInfoPembayaran(event)" class="soft-card rounded-2xl p-5 space-y-3">
+            <div id="bagian-katalog-bayar" class="katalog-bagian hidden space-y-6">
+                <form onsubmit="simpanInfoPembayaran(event)" class="soft-card rounded-2xl p-5 space-y-3 max-w-2xl">
                     <h2 class="font-editorial text-xl font-bold text-[#640a0a]">Pengaturan QRIS & Rekening</h2>
                     <div class="grid grid-cols-2 gap-2">
                         <div>
@@ -205,61 +226,63 @@
                 </form>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div class="soft-card rounded-2xl p-5 space-y-3">
-                    <h2 class="font-editorial text-2xl font-bold text-[#640a0a]">Tambah Menu Baru</h2>
-                    <div class="space-y-3 pt-1">
-                        <div>
-                            <label class="block font-bold mb-1">Nama Menu</label>
-                            <input type="text" id="bom-prod-nama" placeholder="Contoh: Choco Melt Gabin" class="w-full px-3 py-2 rounded-xl bg-white border border-[#640a0a]/20">
-                        </div>
-                        <div class="grid grid-cols-2 gap-2.5">
+            <div id="bagian-katalog-menu" class="katalog-bagian hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="soft-card rounded-2xl p-5 space-y-3">
+                        <h2 class="font-editorial text-2xl font-bold text-[#640a0a]">Tambah Menu Baru</h2>
+                        <div class="space-y-3 pt-1">
                             <div>
-                                <label class="block font-bold mb-1">Harga Jual (Rp)</label>
-                                <input type="number" id="bom-prod-jual" min="0" value="0" class="w-full px-3 py-2 rounded-xl bg-white border border-[#640a0a]/20 font-bold">
+                                <label class="block font-bold mb-1">Nama Menu</label>
+                                <input type="text" id="bom-prod-nama" placeholder="Contoh: Choco Melt Gabin" class="w-full px-3 py-2 rounded-xl bg-white border border-[#640a0a]/20">
+                            </div>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block font-bold mb-1">Harga Jual (Rp)</label>
+                                    <input type="number" id="bom-prod-jual" min="0" value="0" class="w-full px-3 py-2 rounded-xl bg-white border border-[#640a0a]/20 font-bold">
+                                </div>
+                                <div>
+                                    <label class="block font-bold mb-1">Label Badge</label>
+                                    <select id="bom-prod-badge" class="w-full px-3 py-2 rounded-xl bg-white border border-[#640a0a]/20 font-semibold">
+                                        <option value="">Tanpa Badge</option>
+                                        <option value="Best Seller">Best Seller</option>
+                                        <option value="Favorit">Favorit</option>
+                                        <option value="Baru">Baru</option>
+                                    </select>
+                                </div>
                             </div>
                             <div>
-                                <label class="block font-bold mb-1">Label Badge</label>
-                                <select id="bom-prod-badge" class="w-full px-3 py-2 rounded-xl bg-white border border-[#640a0a]/20 font-semibold">
-                                    <option value="">Tanpa Badge</option>
-                                    <option value="Best Seller">Best Seller</option>
-                                    <option value="Favorit">Favorit</option>
-                                    <option value="Baru">Baru</option>
-                                </select>
+                                <label class="block font-bold mb-1">Deskripsi Singkat</label>
+                                <textarea id="bom-prod-desc" rows="2" placeholder="Contoh: Perpaduan krim lembut dan isian pilihan." class="w-full px-3 py-2 rounded-xl bg-white border border-[#640a0a]/20"></textarea>
                             </div>
+                            <div>
+                                <label class="block font-bold mb-1">Foto Menu</label>
+                                <input type="file" id="bom-prod-foto" accept="image/*" onchange="prosesFotoProduk(event)" class="w-full px-2.5 py-1.5 rounded-xl bg-[#FDF8F5] border border-[#640a0a]/20">
+                            </div>
+                            <button type="button" onclick="simpanProdukBOM()" class="w-full py-2.5 rounded-full bg-[#640a0a] text-white font-extrabold hover:bg-[#6a3742] btn-press">
+                                + Simpan ke Katalog
+                            </button>
                         </div>
-                        <div>
-                            <label class="block font-bold mb-1">Deskripsi Singkat</label>
-                            <textarea id="bom-prod-desc" rows="2" placeholder="Contoh: Perpaduan krim lembut dan isian pilihan." class="w-full px-3 py-2 rounded-xl bg-white border border-[#640a0a]/20"></textarea>
-                        </div>
-                        <div>
-                            <label class="block font-bold mb-1">Foto Menu</label>
-                            <input type="file" id="bom-prod-foto" accept="image/*" onchange="prosesFotoProduk(event)" class="w-full px-2.5 py-1.5 rounded-xl bg-[#FDF8F5] border border-[#640a0a]/20">
-                        </div>
-                        <button type="button" onclick="simpanProdukBOM()" class="w-full py-2.5 rounded-full bg-[#640a0a] text-white font-extrabold hover:bg-[#6a3742] btn-press">
-                            + Simpan ke Katalog
-                        </button>
                     </div>
-                </div>
 
-                <div class="lg:col-span-2 soft-card rounded-2xl overflow-hidden">
-                    <div class="px-6 py-4 bg-[#F7E8EA]/60 border-b border-[#640a0a]/15 flex justify-between items-center">
-                        <h2 class="font-editorial text-2xl font-bold text-[#640a0a]">Daftar Menu di Katalog</h2>
-                        <span class="text-[11px] font-semibold text-[#6a3742]">Kelola perubahan menu kapan saja</span>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left">
-                            <thead class="bg-[#FDF8F5] text-[#6a3742] border-b border-[#640a0a]/15">
-                                <tr>
-                                    <th class="px-4 py-2.5">No</th>
-                                    <th class="px-4 py-2.5">Menu & Deskripsi</th>
-                                    <th class="px-4 py-2.5 text-right">Harga Jual</th>
-                                    <th class="px-4 py-2.5 text-center">Stok</th>
-                                    <th class="px-4 py-2.5 text-center">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tabel-kelola-katalog" class="divide-y divide-[#640a0a]/10"></tbody>
-                        </table>
+                    <div class="lg:col-span-2 soft-card rounded-2xl overflow-hidden">
+                        <div class="px-6 py-4 bg-[#F7E8EA]/60 border-b border-[#640a0a]/15 flex justify-between items-center">
+                            <h2 class="font-editorial text-2xl font-bold text-[#640a0a]">Daftar Menu di Katalog</h2>
+                            <span class="text-[11px] font-semibold text-[#6a3742]">Kelola perubahan menu kapan saja</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left">
+                                <thead class="bg-[#FDF8F5] text-[#6a3742] border-b border-[#640a0a]/15">
+                                    <tr>
+                                        <th class="px-4 py-2.5">No</th>
+                                        <th class="px-4 py-2.5">Menu & Deskripsi</th>
+                                        <th class="px-4 py-2.5 text-right">Harga Jual</th>
+                                        <th class="px-4 py-2.5 text-center">Stok</th>
+                                        <th class="px-4 py-2.5 text-center">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabel-kelola-katalog" class="divide-y divide-[#640a0a]/10"></tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -269,112 +292,135 @@
     <script src="js/store.js"></script>
     <script src="js/bom.js"></script>
     <script src="js/laporan.js"></script>
-<script type="module">
-  import {
-    daftarFirebase,
-    loginFirebase,
-    kirimUlangVerifikasiFirebase,
-    logoutFirebase
-  } from "./js/firebase-config.js";
+    <script type="module">
+      import {
+        daftarFirebase,
+        loginFirebase,
+        kirimUlangVerifikasiFirebase,
+        logoutFirebase
+      } from "./js/firebase-config.js";
 
-  window.daftarAkunUmkm = async function (e) {
-    e.preventDefault();
-    const errEl = document.getElementById("daftar-error");
-    const btnEl = e.target.querySelector('button[type="submit"]');
-    const nama = (document.getElementById("daftar-nama-usaha")?.value || "").trim();
-    const email = (document.getElementById("daftar-email")?.value || "").trim().toLowerCase();
-    const pass = document.getElementById("daftar-password")?.value || "";
-    const konf = document.getElementById("daftar-konfirmasi")?.value || "";
+      window.daftarAkunUmkm = async function (e) {
+        e.preventDefault();
+        const errEl = document.getElementById("daftar-error");
+        const btnEl = e.target.querySelector('button[type="submit"]');
+        const nama = (document.getElementById("daftar-nama-usaha")?.value || "").trim();
+        const email = (document.getElementById("daftar-email")?.value || "").trim().toLowerCase();
+        const pass = document.getElementById("daftar-password")?.value || "";
+        const konf = document.getElementById("daftar-konfirmasi")?.value || "";
 
-    if (!nama || !email) {
-      if (errEl) { errEl.innerText = "Nama usaha dan email wajib diisi."; errEl.classList.remove("hidden"); }
-      return;
-    }
-    if (pass.length < 6 || pass !== konf) {
-      if (errEl) { errEl.innerText = "Password minimal 6 karakter dan harus sama."; errEl.classList.remove("hidden"); }
-      return;
-    }
+        if (!nama || !email) {
+          if (errEl) { errEl.innerText = "Nama usaha dan email wajib diisi."; errEl.classList.remove("hidden"); }
+          return;
+        }
+        if (pass.length < 6 || pass !== konf) {
+          if (errEl) { errEl.innerText = "Password minimal 6 karakter dan harus sama."; errEl.classList.remove("hidden"); }
+          return;
+        }
 
-    if (errEl) errEl.classList.add("hidden");
-    if (btnEl) { btnEl.disabled = true; btnEl.innerText = "Mendaftarkan..."; }
+        if (errEl) errEl.classList.add("hidden");
+        if (btnEl) { btnEl.disabled = true; btnEl.innerText = "Mendaftarkan..."; }
 
-    try {
-      await daftarFirebase({ namaUsaha: nama, email, password: pass });
-      if (typeof store !== "undefined" && typeof getData === "function") {
-        const data = getData();
-        data.namaUsaha = nama;
-        data.email = email;
-        data.terverifikasi = false;
-        if (typeof saveData === "function") saveData(false);
-      }
-      if (document.getElementById("verif-email-tujuan")) {
-        document.getElementById("verif-email-tujuan").innerText = email;
-      }
-      if (typeof setModeGerbang === "function") setModeGerbang("verifikasi");
-      alert(`Akun dibuat! Link verifikasi sudah dikirim ke ${email}. Klik link di email lalu login.`);
-    } catch (err) {
-      if (errEl) {
-        errEl.innerText = err?.message || "Gagal daftar di Firebase.";
-        errEl.classList.remove("hidden");
-      }
-    } finally {
-      if (btnEl) { btnEl.disabled = false; btnEl.innerText = "Daftar & Kirim Kode Verifikasi"; }
-    }
-  };
+        try {
+          await daftarFirebase({ namaUsaha: nama, email, password: pass });
+          if (typeof store !== "undefined" && typeof getData === "function") {
+            const data = getData();
+            data.namaUsaha = nama;
+            data.email = email;
+            data.terverifikasi = false;
+            if (typeof saveData === "function") saveData(false);
+          }
+          if (document.getElementById("verif-email-tujuan")) {
+            document.getElementById("verif-email-tujuan").innerText = email;
+          }
+          if (typeof setModeGerbang === "function") setModeGerbang("verifikasi");
+          alert(`Akun dibuat! Link verifikasi sudah dikirim ke ${email}. Klik link di email lalu login.`);
+        } catch (err) {
+          if (errEl) {
+            errEl.innerText = err?.message || "Gagal daftar di Firebase.";
+            errEl.classList.remove("hidden");
+          }
+        } finally {
+          if (btnEl) { btnEl.disabled = false; btnEl.innerText = "Daftar & Kirim Kode Verifikasi"; }
+        }
+      };
 
-  window.loginPortalUmkm = async function (e) {
-    if (e) e.preventDefault();
-    const errEl = document.getElementById("umkm-login-error");
-    const email = (document.getElementById("umkm-login-email")?.value || "").trim().toLowerCase();
-    const password = document.getElementById("umkm-login-password")?.value || "";
+      window.loginPortalUmkm = async function (e) {
+        if (e) e.preventDefault();
+        const errEl = document.getElementById("umkm-login-error");
+        const email = (document.getElementById("umkm-login-email")?.value || "").trim().toLowerCase();
+        const password = document.getElementById("umkm-login-password")?.value || "";
 
-    if (errEl) errEl.classList.add("hidden");
-    try {
-      const { user, profile } = await loginFirebase({ email, password });
-      if (typeof store !== "undefined" && typeof AUTH_SESSION_KEY !== "undefined") {
-        const wsId = user.uid;
-        store.workspaces[wsId] = {
-          ...(store.workspaces[store.activeId] || {}),
-          namaUsaha: profile?.namaUsaha || store.workspaces[store.activeId]?.namaUsaha || "NERUNA",
-          email: user.email,
-          terverifikasi: true
-        };
-        store.activeId = wsId;
-        sessionStorage.setItem(AUTH_SESSION_KEY, wsId);
-        if (typeof saveData === "function") saveData(false);
-      }
-      if (typeof perbaruiStatusGerbangUmkm === "function") perbaruiStatusGerbangUmkm();
-      if (typeof renderAll === "function") renderAll();
-    } catch (err) {
-      if (errEl) {
-        errEl.innerText = err?.message || "Login gagal.";
-        errEl.classList.remove("hidden");
-      }
-    }
-  };
+        if (errEl) errEl.classList.add("hidden");
+        try {
+          const { user, profile } = await loginFirebase({ email, password });
+          if (typeof store !== "undefined" && typeof AUTH_SESSION_KEY !== "undefined") {
+            const wsId = user.uid;
+            store.workspaces[wsId] = {
+              ...(store.workspaces[store.activeId] || {}),
+              namaUsaha: profile?.namaUsaha || store.workspaces[store.activeId]?.namaUsaha || "NERUNA",
+              email: user.email,
+              terverifikasi: true
+            };
+            store.activeId = wsId;
+            sessionStorage.setItem(AUTH_SESSION_KEY, wsId);
+            if (typeof saveData === "function") saveData(false);
+          }
+          if (typeof perbaruiStatusGerbangUmkm === "function") perbaruiStatusGerbangUmkm();
+          if (typeof renderAll === "function") renderAll();
+        } catch (err) {
+          if (errEl) {
+            errEl.innerText = err?.message || "Login gagal.";
+            errEl.classList.remove("hidden");
+          }
+        }
+      };
 
-  window.kirimUlangKodeVerifikasi = async function () {
-    try {
-      await kirimUlangVerifikasiFirebase();
-      alert("Link verifikasi dikirim ulang. Cek Inbox atau Spam.");
-    } catch (err) {
-      alert(err?.message || "Gagal kirim ulang verifikasi.");
-    }
-  };
+      window.kirimUlangKodeVerifikasi = async function () {
+        try {
+          await kirimUlangVerifikasiFirebase();
+          alert("Link verifikasi dikirim ulang. Cek Inbox atau Spam.");
+        } catch (err) {
+          alert(err?.message || "Gagal kirim ulang verifikasi.");
+        }
+      };
 
-  window.kunciPortalUmkm = async function () {
-    await logoutFirebase();
-    if (typeof AUTH_SESSION_KEY !== "undefined") sessionStorage.removeItem(AUTH_SESSION_KEY);
-    if (typeof setModeGerbang === "function") setModeGerbang("login");
-    if (typeof perbaruiStatusGerbangUmkm === "function") perbaruiStatusGerbangUmkm();
-  };
-</script>
-<script src="./auth-daftar.js"></script>
+      window.kunciPortalUmkm = async function () {
+        await logoutFirebase();
+        if (typeof AUTH_SESSION_KEY !== "undefined") sessionStorage.removeItem(AUTH_SESSION_KEY);
+        if (typeof setModeGerbang === "function") setModeGerbang("login");
+        if (typeof perbaruiStatusGerbangUmkm === "function") perbaruiStatusGerbangUmkm();
+      };
+    </script>
+    <script src="./auth-daftar.js"></script>
     <script src="./store.js"></script>
-<script src="./bom.js"></script>
-<script src="./laporan.js"></script>
-<script type="module">
-  import { ... } from "./firebase-config.js";
-</script>
+    <script src="./bom.js"></script>
+    <script src="./laporan.js"></script>
+    <script>
+    function toggleMenuKatalog(force = null) {
+        const panel = document.getElementById('menu-katalog-panel');
+        if (!panel) return;
+        const mauBuka = force !== null ? force : panel.classList.contains('hidden');
+        panel.classList.toggle('hidden', !mauBuka);
+    }
+
+    function bukaBagianKatalog(namaBagian) {
+        document.querySelectorAll('.katalog-bagian').forEach(el => {
+            el.classList.add('hidden');
+        });
+        document.getElementById('bagian-katalog-' + namaBagian)?.classList.remove('hidden');
+
+        ['ringkasan', 'menu', 'bayar'].forEach(k => {
+            const btn = document.getElementById('btn-bagian-' + k);
+            if (!btn) return;
+            const aktif = k === namaBagian;
+            btn.className = aktif
+                ? 'px-4 py-2 rounded-xl bg-[#640a0a] text-white'
+                : 'px-4 py-2 rounded-xl bg-[#F7E8EA] text-[#640a0a]';
+        });
+
+        toggleMenuKatalog(false);
+    }
+    </script>
 </body>
 </html>
