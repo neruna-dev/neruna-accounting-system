@@ -1,5 +1,6 @@
 const SHARED_KEY = 'neruna_umkm_v2';
 const AUTH_SESSION_KEY = 'neruna_active_session_v2';
+const BUYER_SESSION_KEY = 'neruna_buyer_id_v2';
 const kanalSinkron = ('BroadcastChannel' in window) ? new BroadcastChannel('neruna_sync_channel') : null;
 
 const EMAILJS_PUBLIC_KEY = '0XrOwvz7BRHTKax-0';
@@ -12,6 +13,22 @@ if (window.emailjs && EMAILJS_PUBLIC_KEY) {
 
 if (typeof initFirebaseFirestore === 'function') {
     initFirebaseFirestore();
+}
+
+function getBuyerId() {
+    let buyerId = sessionStorage.getItem(BUYER_SESSION_KEY);
+    if (!buyerId) {
+        buyerId = 'buyer_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+        sessionStorage.setItem(BUYER_SESSION_KEY, buyerId);
+    }
+    return buyerId;
+}
+
+function resetSesiPembeliBaru() {
+    const baru = 'buyer_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+    sessionStorage.setItem(BUYER_SESSION_KEY, baru);
+    notaAktifId = null;
+    if (typeof renderAll === 'function') renderAll();
 }
 
 async function kirimEmailVerifikasiAsli({ email, namaUsaha, kodeVerifikasi }) {
@@ -692,4 +709,5 @@ function resetWorkspaceAktif() {
     saveData();
 }
 
+getBuyerId();
 mulaiListenerFirestore(store.activeId);
