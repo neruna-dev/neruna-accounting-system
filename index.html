@@ -44,7 +44,7 @@
     </style>
 </head>
 <body class="min-h-screen">
-        <section id="umkm-auth-gate" class="min-h-screen flex items-center justify-center p-6 text-xs">
+    <section id="umkm-auth-gate" class="min-h-screen flex items-center justify-center p-6 text-xs">
         <div class="soft-card rounded-3xl p-7 max-w-md w-full space-y-4">
             <div class="text-center space-y-1">
                 <span class="inline-block px-3 py-1 rounded-full bg-[#F7E8EA] text-[#640a0a] font-bold text-[10px] uppercase tracking-wider">
@@ -109,7 +109,7 @@
                 </form>
             </div>
         </div>
-        </section>
+    </section>
 
     <div id="umkm-protected-content" class="hidden min-h-screen">
         <div id="nav-drawer-backdrop" onclick="toggleMenuDrawer(false)" class="hidden fixed inset-0 bg-[#2A1619]/35 z-30 no-print"></div>
@@ -155,7 +155,7 @@
                 <a href="katalog.html" class="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-[#F7E8EA] hover:bg-[#640a0a] hover:text-white text-[#640a0a] border border-[#640a0a]/20 rounded-xl font-bold transition">
                     Katalog Penjual & Pesanan
                 </a>
-                <a href="order.html" target="_blank" rel="noopener noreferrer" class="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-[#640a0a] hover:bg-[#6a3742] text-white rounded-xl font-bold transition">
+                <a id="index-link-order-pelanggan" href="order.html" target="_blank" rel="noopener noreferrer" class="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-[#640a0a] hover:bg-[#6a3742] text-white rounded-xl font-bold transition">
                     Halaman Pesan Pembeli
                 </a>
                 <div class="flex gap-2">
@@ -189,7 +189,7 @@
                 </div>
                 <div class="soft-card rounded-full px-4 py-2 flex items-center gap-2">
                     <i data-lucide="sparkles" class="w-4 h-4 text-[#640a0a]"></i>
-                    <input type="text" id="nama-usaha" placeholder="Ketik nama brand / usahamu..." onchange="simpanNamaUsaha()" class="font-bold text-xs text-[#640a0a] bg-transparent focus:outline-none">
+                    <input type="text" id="nama-usaha" placeholder="Ketik nama brand / usahamu..." onchange="simpanNamaUsahaIndex()" class="font-bold text-xs text-[#640a0a] bg-transparent focus:outline-none">
                 </div>
             </header>
 
@@ -246,17 +246,17 @@
                     <div class="px-6 py-4 bg-[#F7E8EA]/60 border-b border-[#640a0a]/15 flex flex-wrap justify-between items-center gap-2">
                         <div>
                             <h3 class="font-editorial text-xl font-bold text-[#640a0a]">Pesanan Masuk dari Pelanggan</h3>
-                            <p class="text-[#6a3742]">Konfirmasi pembayaran agar masuk jurnal & nota digital otomatis terbit.</p>
+                            <p class="text-[#6a3742]">Konfirmasi pembayaran agar masuk jurnal pembukuan &amp; nota digital otomatis terbit.</p>
                         </div>
-                        <a href="order.html" target="_blank" rel="noopener noreferrer" class="px-4 py-1.5 rounded-full bg-[#640a0a] text-white font-bold">+ Pesanan Baru di Katalog</a>
+                        <a id="index-btn-pesanan-baru" href="order.html" target="_blank" rel="noopener noreferrer" class="px-4 py-1.5 rounded-full bg-[#640a0a] text-white font-bold">+ Pesanan Baru di Katalog</a>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left">
                             <thead class="bg-[#FDF8F5] text-[#6a3742] border-b border-[#640a0a]/15">
                                 <tr>
-                                    <th class="px-4 py-2.5">Tanggal</th>
+                                    <th class="px-4 py-2.5">Kode &amp; Unik</th>
                                     <th class="px-4 py-2.5">Pelanggan</th>
-                                    <th class="px-4 py-2.5">Rincian Item & Note</th>
+                                    <th class="px-4 py-2.5">Rincian Item &amp; Bukti</th>
                                     <th class="px-4 py-2.5">Bayar</th>
                                     <th class="px-4 py-2.5 text-right">Total</th>
                                     <th class="px-4 py-2.5 text-center">Aksi</th>
@@ -476,8 +476,7 @@
                             <button type="submit" class="w-full py-2.5 rounded-full bg-[#640a0a] text-white font-bold hover:bg-[#6a3742] transition">Simpan Aset</button>
                         </form>
                     </div>
-
-                    <div class="lg:col-span-2 soft-card rounded-2xl overflow-hidden">
+                     <div class="lg:col-span-2 soft-card rounded-2xl overflow-hidden">
                         <div class="px-5 py-3.5 bg-[#F7E8EA]/60 border-b border-[#640a0a]/15 font-editorial text-lg font-bold text-[#640a0a]">Daftar Aset & Penyusutan</div>
                         <div class="overflow-x-auto">
                             <table class="w-full text-left">
@@ -614,115 +613,357 @@
             </section>
         </main>
     </div>
+    <div id="index-modal-bukti" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 border border-[#640a0a]/20">
+            <div class="flex justify-between items-center">
+                <h3 class="font-editorial text-2xl font-bold text-[#640a0a]">Bukti Pembayaran Pelanggan</h3>
+                <button type="button" onclick="document.getElementById('index-modal-bukti').classList.add('hidden')" class="text-xs font-bold text-[#6a3742] hover:underline">Tutup</button>
+            </div>
+            <img id="index-modal-bukti-img" src="" alt="Bukti Bayar" class="w-full max-h-96 object-contain rounded-xl bg-[#FDF8F5] border border-[#640a0a]/15">
+        </div>
+    </div>
 
     <script src="js/store.js"></script>
     <script src="js/bom.js"></script>
     <script src="js/laporan.js"></script>
-<script type="module">
-  import {
-    daftarFirebase,
-    loginFirebase,
-    kirimUlangVerifikasiFirebase,
-    logoutFirebase
-  } from "./js/firebase-config.js";
-
-  window.daftarAkunUmkm = async function (e) {
-    e.preventDefault();
-    const errEl = document.getElementById("daftar-error");
-    const btnEl = e.target.querySelector('button[type="submit"]');
-    const nama = (document.getElementById("daftar-nama-usaha")?.value || "").trim();
-    const email = (document.getElementById("daftar-email")?.value || "").trim().toLowerCase();
-    const pass = document.getElementById("daftar-password")?.value || "";
-    const konf = document.getElementById("daftar-konfirmasi")?.value || "";
-
-    if (!nama || !email) {
-      if (errEl) { errEl.innerText = "Nama usaha dan email wajib diisi."; errEl.classList.remove("hidden"); }
-      return;
-    }
-    if (pass.length < 6 || pass !== konf) {
-      if (errEl) { errEl.innerText = "Password minimal 6 karakter dan harus sama."; errEl.classList.remove("hidden"); }
-      return;
-    }
-
-    if (errEl) errEl.classList.add("hidden");
-    if (btnEl) { btnEl.disabled = true; btnEl.innerText = "Mendaftarkan..."; }
-
-    try {
-      await daftarFirebase({ namaUsaha: nama, email, password: pass });
-      if (typeof store !== "undefined" && typeof getData === "function") {
-        const data = getData();
-        data.namaUsaha = nama;
-        data.email = email;
-        data.terverifikasi = false;
-        if (typeof saveData === "function") saveData(false);
-      }
-      if (document.getElementById("verif-email-tujuan")) {
-        document.getElementById("verif-email-tujuan").innerText = email;
-      }
-      if (typeof setModeGerbang === "function") setModeGerbang("verifikasi");
-      alert(`Akun dibuat! Link verifikasi sudah dikirim ke ${email}. Klik link di email lalu login.`);
-    } catch (err) {
-      if (errEl) {
-        errEl.innerText = err?.message || "Gagal daftar di Firebase.";
-        errEl.classList.remove("hidden");
-      }
-    } finally {
-      if (btnEl) { btnEl.disabled = false; btnEl.innerText = "Daftar & Kirim Kode Verifikasi"; }
-    }
-  };
-
-  window.loginPortalUmkm = async function (e) {
-    if (e) e.preventDefault();
-    const errEl = document.getElementById("umkm-login-error");
-    const email = (document.getElementById("umkm-login-email")?.value || "").trim().toLowerCase();
-    const password = document.getElementById("umkm-login-password")?.value || "";
-
-    if (errEl) errEl.classList.add("hidden");
-    try {
-      const { user, profile } = await loginFirebase({ email, password });
-      if (typeof store !== "undefined" && typeof AUTH_SESSION_KEY !== "undefined") {
-        const wsId = user.uid;
-        store.workspaces[wsId] = {
-          ...(store.workspaces[store.activeId] || {}),
-          namaUsaha: profile?.namaUsaha || store.workspaces[store.activeId]?.namaUsaha || "NERUNA",
-          email: user.email,
-          terverifikasi: true
-        };
-        store.activeId = wsId;
-        sessionStorage.setItem(AUTH_SESSION_KEY, wsId);
-        if (typeof saveData === "function") saveData(false);
-      }
-      if (typeof perbaruiStatusGerbangUmkm === "function") perbaruiStatusGerbangUmkm();
-      if (typeof renderAll === "function") renderAll();
-    } catch (err) {
-      if (errEl) {
-        errEl.innerText = err?.message || "Login gagal.";
-        errEl.classList.remove("hidden");
-      }
-    }
-  };
-
-  window.kirimUlangKodeVerifikasi = async function () {
-    try {
-      await kirimUlangVerifikasiFirebase();
-      alert("Link verifikasi dikirim ulang. Cek Inbox atau Spam.");
-    } catch (err) {
-      alert(err?.message || "Gagal kirim ulang verifikasi.");
-    }
-  };
-
-  window.kunciPortalUmkm = async function () {
-    await logoutFirebase();
-    if (typeof AUTH_SESSION_KEY !== "undefined") sessionStorage.removeItem(AUTH_SESSION_KEY);
-    if (typeof setModeGerbang === "function") setModeGerbang("login");
-    if (typeof perbaruiStatusGerbangUmkm === "function") perbaruiStatusGerbangUmkm();
-  };
-</script> 
-    <script src="./store.js"></script>
-<script src="./bom.js"></script>
-<script src="./laporan.js"></script>
     <script type="module">
-  import { ... } from "./firebase-config.js";
+      import {
+        auth,
+        daftarFirebase,
+        loginFirebase,
+        kirimUlangVerifikasiFirebase,
+        logoutFirebase,
+        pantauAuthFirebase,
+        buatSlugUnikUmkm,
+        simpanDataTokoPublik,
+        pantauPesananUmkm,
+        konfirmasiLunasPesanan
+      } from "./js/firebase-config.js";
+
+      let uidAktif = null;
+      let daftarPesananIndex = [];
+      let unsubPesananIndex = null;
+
+      function escapeHtml(teks = "") {
+        return String(teks)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function formatRupiah(angka = 0) {
+        return "Rp " + Number(angka || 0).toLocaleString("id-ID");
+      }
+
+      function perbaruiLinkOrderIndex() {
+        const data = typeof getData === "function" ? getData() : {};
+        const nama = data?.namaUsaha || document.getElementById("nama-usaha")?.value || "NERUNA";
+        const uid = uidAktif || auth.currentUser?.uid || "";
+        const slug = data?.slug || (uid ? buatSlugUnikUmkm(nama, uid) : "");
+        const param = slug || uid;
+        const url = new URL("order.html", window.location.href);
+        if (param) url.searchParams.set("umkm", param);
+
+        const navLink = document.getElementById("index-link-order-pelanggan");
+        const btnBaru = document.getElementById("index-btn-pesanan-baru");
+        if (navLink) navLink.href = url.toString();
+        if (btnBaru) btnBaru.href = url.toString();
+      }
+
+      async function sinkronkanTokoDariIndex() {
+        const uid = uidAktif || auth.currentUser?.uid;
+        if (!uid || typeof getData !== "function") {
+          perbaruiLinkOrderIndex();
+          return;
+        }
+        const data = getData();
+        const namaUsaha = data.namaUsaha || document.getElementById("nama-usaha")?.value || "NERUNA";
+        const slug = buatSlugUnikUmkm(namaUsaha, uid);
+        data.slug = slug;
+        if (typeof saveData === "function") saveData(false);
+
+        await simpanDataTokoPublik(uid, {
+          namaUsaha,
+          slug,
+          infoPembayaran: data.infoPembayaran || {},
+          produkKatalog: data.produkKatalog || data.bomProduk || []
+        });
+        perbaruiLinkOrderIndex();
+      }
+
+      window.simpanNamaUsahaIndex = async function () {
+        if (typeof simpanNamaUsaha === "function") simpanNamaUsaha();
+        await sinkronkanTokoDariIndex();
+      };
+
+      function catatPesananLunasKePembukuan(pesanan) {
+        if (typeof getData !== "function") return;
+        const data = getData();
+        const orderKey = pesanan.kode || pesanan.id;
+        const refTag = `[ORDER:${orderKey}]`;
+
+        if (!Array.isArray(data.jurnal)) data.jurnal = [];
+        const sudahAda = data.jurnal.some((j) => String(j.keterangan || "").includes(refTag));
+        if (sudahAda) return;
+
+        const totalBayar = Number(pesanan.totalBayar || 0);
+        if (totalBayar <= 0) return;
+
+        const tanggal = new Date().toISOString().slice(0, 10);
+        const metode = pesanan.metodeBayar || "Cash (Tunai)";
+        const akunKas = metode === "Cash (Tunai)" ? "Kas (Tunai)" : "Bank / Transfer / QRIS";
+        const ket = `${refTag} Penjualan ${pesanan.namaPelanggan || "Pelanggan"} (${metode})`;
+
+        data.jurnal.push({
+          id: `jrn-${orderKey}-${Date.now()}`,
+          tanggal,
+          akun: "Pendapatan Penjualan",
+          akunKas,
+          metode,
+          keterangan: ket,
+          debit: totalBayar,
+          kredit: totalBayar,
+          nominal: totalBayar,
+          tipe: "penjualan",
+          orderKode: orderKey
+        });
+
+        if (typeof saveData === "function") saveData(false);
+        if (typeof renderAll === "function") renderAll();
+      }
+
+      window.lihatBuktiIndex = function (idPesanan) {
+        const target = daftarPesananIndex.find((p) => (p.id || p.kode) === idPesanan);
+        const modal = document.getElementById("index-modal-bukti");
+        const img = document.getElementById("index-modal-bukti-img");
+        if (!target?.buktiBayarUrl || !modal || !img) return;
+        img.src = target.buktiBayarUrl;
+        modal.classList.remove("hidden");
+      };
+
+      window.bukaNotaIndex = function (idPesanan) {
+        const panel = document.getElementById("index-nota-panel");
+        const target = daftarPesananIndex.find((p) => (p.id || p.kode) === idPesanan);
+        if (!panel || !target) return;
+
+        const itemsHtml = (target.items || []).map((it) => `
+          <div class="flex justify-between text-xs py-1 border-b border-[#640a0a]/10">
+            <span>${escapeHtml(it.nama)} × ${Number(it.qty || 0)}</span>
+            <span class="font-bold tabular-nums">${formatRupiah(Number(it.qty || 0) * Number(it.harga || 0))}</span>
+          </div>
+        `).join("");
+
+        panel.classList.remove("hidden");
+        panel.innerHTML = `
+          <div class="soft-card p-5 rounded-2xl space-y-3 max-w-xl">
+            <div class="flex justify-between items-start">
+              <div>
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">LUNAS • NOTA PENJUALAN</span>
+                <h4 class="font-editorial text-2xl font-bold text-[#640a0a] mt-1">${escapeHtml(document.getElementById("nama-usaha")?.value || "NERUNA")}</h4>
+                <p class="text-[11px] text-[#6a3742]">Kode: <strong>${escapeHtml(target.kode || target.id)}</strong></p>
+              </div>
+              <button type="button" onclick="document.getElementById('index-nota-panel').classList.add('hidden')" class="text-xs font-bold text-[#6a3742] hover:underline">Tutup</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs bg-[#FDF8F5] p-3 rounded-xl">
+              <div><strong>Pelanggan:</strong> ${escapeHtml(target.namaPelanggan || "Pelanggan")}</div>
+              <div><strong>Bayar:</strong> ${escapeHtml(target.metodeBayar || "-")} (${escapeHtml(target.layanan || "-")})</div>
+            </div>
+            <div class="space-y-1">${itemsHtml}</div>
+            <div class="flex justify-between items-center text-sm font-extrabold text-[#640a0a]">
+              <span>TOTAL</span>
+              <span class="tabular-nums">${formatRupiah(target.totalBayar || 0)}</span>
+            </div>
+          </div>
+        `;
+      };
+
+      window.konfirmasiLunasDariIndex = async function (idPesanan) {
+        const uid = uidAktif || auth.currentUser?.uid;
+        if (!uid || !idPesanan) return;
+        const target = daftarPesananIndex.find((p) => (p.id || p.kode) === idPesanan);
+        try {
+          await konfirmasiLunasPesanan(uid, idPesanan);
+          if (target) {
+            catatPesananLunasKePembukuan({ ...target, lunas: true, status: "Lunas" });
+          }
+          alert("Pembayaran dikonfirmasi Lunas dan dicatat ke pembukuan.");
+        } catch (err) {
+          alert(err?.message || "Gagal mengonfirmasi pesanan.");
+        }
+      };
+
+      function renderTabelPesananIndex() {
+        const tbody = document.getElementById("tabel-pesanan-masuk");
+        if (!tbody) return;
+
+        if (!Array.isArray(daftarPesananIndex) || daftarPesananIndex.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-6 text-center text-[#6a3742]">Belum ada pesanan masuk.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = daftarPesananIndex.map((p) => {
+          const idPesanan = p.id || p.kode;
+          const sudahLunas = Boolean(p.lunas === true || p.status === "Lunas");
+          const itemRingkas = (p.items || []).map((i) => `${escapeHtml(i.nama)} (x${Number(i.qty || 0)})`).join(", ") || "-";
+          const tgl = p.createdAt?.toDate ? p.createdAt.toDate().toLocaleDateString("id-ID") : "-";
+
+          return `
+            <tr>
+              <td class="px-4 py-3 align-top">
+                <p class="font-extrabold text-[#640a0a]">${escapeHtml(p.kode || idPesanan)}</p>
+                <p class="text-[10px] text-[#6a3742]">${escapeHtml(tgl)}</p>
+                ${p.kodeUnik ? `<span class="inline-block mt-1 px-2 py-0.5 rounded bg-[#F7E8EA] text-[#640a0a] text-[10px] font-bold">Unik: ${escapeHtml(p.kodeUnik)}</span>` : ""}
+              </td>
+              <td class="px-4 py-3 align-top font-bold text-[#2A1619]">${escapeHtml(p.namaPelanggan || "Pelanggan")}</td>
+              <td class="px-4 py-3 align-top space-y-1">
+                <p class="text-[#2A1619]">${itemRingkas}</p>
+                ${p.refBayar ? `<p class="text-[10px] text-[#6a3742]">Ref: ${escapeHtml(p.refBayar)}</p>` : ""}
+                ${p.catatan ? `<p class="text-[10px] text-[#6a3742]">Note: ${escapeHtml(p.catatan)}</p>` : ""}
+                ${p.buktiBayarUrl ? `<button type="button" onclick="lihatBuktiIndex('${escapeHtml(idPesanan)}')" class="text-[11px] font-bold text-[#640a0a] underline">Lihat Bukti Bayar</button>` : ""}
+              </td>
+              <td class="px-4 py-3 align-top">
+                <p class="font-semibold">${escapeHtml(p.metodeBayar || "-")}</p>
+                <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${sudahLunas ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">
+                  ${sudahLunas ? "Lunas" : "Menunggu Konfirmasi"}
+                </span>
+              </td>
+              <td class="px-4 py-3 align-top text-right font-extrabold text-[#640a0a] tabular-nums">${formatRupiah(p.totalBayar || 0)}</td>
+              <td class="px-4 py-3 align-top text-center space-y-1">
+                ${sudahLunas
+                  ? `<button type="button" onclick="bukaNotaIndex('${escapeHtml(idPesanan)}')" class="px-3 py-1.5 rounded-full bg-[#F7E8EA] text-[#640a0a] font-bold text-[11px] hover:bg-[#640a0a] hover:text-white transition">Lihat Nota</button>`
+                  : `<button type="button" onclick="konfirmasiLunasDariIndex('${escapeHtml(idPesanan)}')" class="px-3 py-1.5 rounded-full bg-[#640a0a] text-white font-bold text-[11px] hover:bg-[#6a3742] btn-press">Konfirmasi Lunas</button>`
+                }
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      function aktifkanListenerPesananIndex(uid) {
+        if (unsubPesananIndex) unsubPesananIndex();
+        unsubPesananIndex = pantauPesananUmkm(uid, (list) => {
+          daftarPesananIndex = list;
+          list.filter((p) => p.lunas === true || p.status === "Lunas").forEach((p) => {
+            catatPesananLunasKePembukuan(p);
+          });
+          renderTabelPesananIndex();
+        });
+      }
+
+      window.daftarAkunUmkm = async function (e) {
+        e.preventDefault();
+        const errEl = document.getElementById("daftar-error");
+        const btnEl = e.target.querySelector('button[type="submit"]');
+        const nama = (document.getElementById("daftar-nama-usaha")?.value || "").trim();
+        const email = (document.getElementById("daftar-email")?.value || "").trim().toLowerCase();
+        const pass = document.getElementById("daftar-password")?.value || "";
+        const konf = document.getElementById("daftar-konfirmasi")?.value || "";
+
+        if (!nama || !email) {
+          if (errEl) { errEl.innerText = "Nama usaha dan email wajib diisi."; errEl.classList.remove("hidden"); }
+          return;
+        }
+        if (pass.length < 6 || pass !== konf) {
+          if (errEl) { errEl.innerText = "Password minimal 6 karakter dan harus sama."; errEl.classList.remove("hidden"); }
+          return;
+        }
+
+        if (errEl) errEl.classList.add("hidden");
+        if (btnEl) { btnEl.disabled = true; btnEl.innerText = "Mendaftarkan..."; }
+
+        try {
+          const user = await daftarFirebase({ namaUsaha: nama, email, password: pass });
+          const slug = buatSlugUnikUmkm(nama, user.uid);
+          if (typeof store !== "undefined" && typeof getData === "function") {
+            const data = getData();
+            data.namaUsaha = nama;
+            data.slug = slug;
+            data.email = email;
+            data.terverifikasi = false;
+            if (typeof saveData === "function") saveData(false);
+          }
+          if (document.getElementById("verif-email-tujuan")) {
+            document.getElementById("verif-email-tujuan").innerText = email;
+          }
+          if (typeof setModeGerbang === "function") setModeGerbang("verifikasi");
+          alert(`Akun dibuat! Link verifikasi sudah dikirim ke ${email}. Klik link di email lalu login.`);
+        } catch (err) {
+          if (errEl) {
+            errEl.innerText = err?.message || "Gagal daftar di Firebase.";
+            errEl.classList.remove("hidden");
+          }
+        } finally {
+          if (btnEl) { btnEl.disabled = false; btnEl.innerText = "Daftar & Kirim Kode Verifikasi"; }
+        }
+      };
+        window.loginPortalUmkm = async function (e) {
+        if (e) e.preventDefault();
+        const errEl = document.getElementById("umkm-login-error");
+        const email = (document.getElementById("umkm-login-email")?.value || "").trim().toLowerCase();
+        const password = document.getElementById("umkm-login-password")?.value || "";
+
+        if (errEl) errEl.classList.add("hidden");
+        try {
+          const { user, profile } = await loginFirebase({ email, password });
+          uidAktif = user.uid;
+          const slug = profile?.slug || buatSlugUnikUmkm(profile?.namaUsaha || "NERUNA", user.uid);
+
+          if (typeof store !== "undefined" && typeof AUTH_SESSION_KEY !== "undefined") {
+            const wsId = user.uid;
+            store.workspaces[wsId] = {
+              ...(store.workspaces[store.activeId] || {}),
+              namaUsaha: profile?.namaUsaha || store.workspaces[store.activeId]?.namaUsaha || "NERUNA",
+              slug,
+              email: user.email,
+              terverifikasi: true
+            };
+            store.activeId = wsId;
+            sessionStorage.setItem(AUTH_SESSION_KEY, wsId);
+            if (typeof saveData === "function") saveData(false);
+          }
+
+          aktifkanListenerPesananIndex(user.uid);
+          await sinkronkanTokoDariIndex();
+
+          if (typeof perbaruiStatusGerbangUmkm === "function") perbaruiStatusGerbangUmkm();
+          if (typeof renderAll === "function") renderAll();
+          renderTabelPesananIndex();
+        } catch (err) {
+          if (errEl) {
+            errEl.innerText = err?.message || "Login gagal.";
+            errEl.classList.remove("hidden");
+          }
+        }
+      };
+
+      window.kirimUlangKodeVerifikasi = async function () {
+        try {
+          await kirimUlangVerifikasiFirebase();
+          alert("Link verifikasi dikirim ulang. Cek Inbox atau Spam.");
+        } catch (err) {
+          alert(err?.message || "Gagal kirim ulang verifikasi.");
+        }
+      };
+
+      window.kunciPortalUmkm = async function () {
+        if (unsubPesananIndex) unsubPesananIndex();
+        uidAktif = null;
+        daftarPesananIndex = [];
+        await logoutFirebase();
+        if (typeof AUTH_SESSION_KEY !== "undefined") sessionStorage.removeItem(AUTH_SESSION_KEY);
+        if (typeof setModeGerbang === "function") setModeGerbang("login");
+        if (typeof perbaruiStatusGerbangUmkm === "function") perbaruiStatusGerbangUmkm();
+      };
+
+      pantauAuthFirebase(async (user) => {
+        if (user && user.emailVerified) {
+          uidAktif = user.uid;
+          aktifkanListenerPesananIndex(user.uid);
+          await sinkronkanTokoDariIndex();
+          renderTabelPesananIndex();
+        }
+      });
     </script>
 </body>
 </html>
