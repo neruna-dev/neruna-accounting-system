@@ -10,6 +10,10 @@ if (window.emailjs && EMAILJS_PUBLIC_KEY) {
     emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
 }
 
+if (typeof initFirebaseFirestore === 'function') {
+    initFirebaseFirestore();
+}
+
 async function kirimEmailVerifikasiAsli({ email, namaUsaha, kodeVerifikasi }) {
     if (!window.emailjs) {
         throw new Error('SDK EmailJS belum termuat. Periksa koneksi internet dan tag script EmailJS.');
@@ -108,6 +112,73 @@ function getKatalogPublik(data) {
         hargaJual: Number(p.hargaJual) || 0,
         stok: Number(p.stok) || 0
     }));
+}
+
+async function sinkronkanWorkspaceKeCloud(wsId = store.activeId) {
+    if (!dbFirestore) return;
+    const ws = getData(wsId);
+    const payload = {
+        namaUsaha: ws.namaUsaha || 'NERUNA',
+        email: ws.email || '',
+        passwordHash: ws.passwordHash || '',
+        terverifikasi: Boolean(ws.terverifikasi),
+        infoBayar: ws.infoBayar || {},
+        bahan: ws.bahan || [],
+        produk: ws.produk || [],
+        aset: ws.aset || [],
+        transaksi: ws.transaksi || [],
+        updatedAt: new Date().toISOString()
+    };
+    try {
+        await dbFirestore.collection('workspaces').doc(wsId).set(payload, { merge: true });
+    } catch (err) {
+        console.warn('Gagal sinkron workspace ke Firestore:', err);
+    }
+}
+
+async function kirimPesananKeCloud(ps, wsId = store.activeId) {
+    if (!dbFirestore || !ps) return;
+    try {
+        await dbFirestore.collection('orders').doc(String(ps.id)).set({
+            ...ps,
+            workspaceId: wsId,
+            updatedAt: new Date().toISOString()
+        }, { merge: true });
+    } catch (err) {
+        console.warn('Gagal kirim pesanan ke Firestore:', err);
+    }
+}
+
+function mulaiListenerFirestore(wsId = store.activeId) {
+    if (!dbFirestore) return;
+    if (typeof unsubscribeWorkspace === 'function') unsubscribeWorkspace();
+    if (typeof unsubscribeOrders === 'function') unsubscribeOrders();
+
+    unsubscribeWorkspace = dbFirestore.collection('workspaces').doc(wsId).onSnapshot((doc) => {
+        if (!doc.exists) return;
+        const cloudWs = doc.data();
+        const localWs = getData(wsId);
+        store.workspaces[wsId] = {
+            ...localWs,
+            ...cloudWs,
+            pesanan: localWs.pesanan || [],
+            keranjang: localWs.keranjang || []
+        };
+        localStorage.setItem(SHARED_KEY, JSON.stringify(store));
+        if (typeof renderAll === 'function') renderAll();
+    });
+
+    unsubscribeOrders = dbFirestore.collection('orders')
+        .where('workspaceId', '==', wsId)
+        .onSnapshot((snap) => {
+            const daftar = [];
+            snap.forEach((d) => daftar.push(d.data()));
+            daftar.sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
+            const localWs = getData(wsId);
+            localWs.pesanan = daftar;
+            localStorage.setItem(SHARED_KEY, JSON.stringify(store));
+            if (typeof renderAll === 'function') renderAll();
+        });
 }
 
 function isPortalUmkmTerbuka(wsId = store.activeId) {
@@ -265,7 +336,24 @@ async function loginPortalUmkm(e) {
     const emailInput = (document.getElementById('umkm-login-email')?.value || '').trim().toLowerCase();
     const passInput = document.getElementById('umkm-login-password')?.value || '';
 
-    const found = Object.entries(store.workspaces).find(([, ws]) => ws.email === emailInput);
+    let found = Object.entries(store.workspaces).find(([, ws]) => ws.email === emailInput);
+
+    if (!found && dbFirestore) {
+        try {
+            const snap = await dbFirestore.collection('workspaces').where('email', '==', emailInput).limit(1).get();
+            if (!snap.empty) {
+                const docSnap = snap.docs[0];
+                store.workspaces[docSnap.id] = {
+                    ...buatUsahaKosong('', '', '', false),
+                    ...docSnap.data()
+                };
+                found = [docSnap.id, store.workspaces[docSnap.id]];
+            }
+        } catch (err) {
+            console.warn('Gagal cek akun di Firestore:', err);
+        }
+    }
+
     if (!found) {
         if (errEl) { errEl.innerText = 'Email belum terdaftar. Silakan daftar terlebih dahulu.'; errEl.classList.remove('hidden'); }
         return;
@@ -288,6 +376,7 @@ async function loginPortalUmkm(e) {
         sessionStorage.setItem(AUTH_SESSION_KEY, wsId);
         if (errEl) errEl.classList.add('hidden');
         if (document.getElementById('umkm-login-password')) document.getElementById('umkm-login-password').value = '';
+        mulaiListenerFirestore(wsId);
         perbaruiStatusGerbangUmkm();
         if (typeof renderAll === 'function') renderAll();
     } else if (errEl) {
@@ -357,8 +446,11 @@ function perbaruiStatusGerbangUmkm() {
     });
 }
 
-function saveData(broadcast = true) {
+function saveData(broadcast = true, syncCloud = true) {
     localStorage.setItem(SHARED_KEY, JSON.stringify(store));
+    if (syncCloud && dbFirestore) {
+        sinkronkanWorkspaceKeCloud(store.activeId);
+    }
     if (broadcast && kanalSinkron) {
         kanalSinkron.postMessage({ type: 'UPDATE_STORE' });
     }
@@ -382,6 +474,7 @@ if (kanalSinkron) {
 function gantiWorkspace(id) {
     if (store.workspaces[id] && id === sessionStorage.getItem(AUTH_SESSION_KEY)) {
         store.activeId = id;
+        mulaiListenerFirestore(id);
         saveData();
     }
 }
@@ -394,7 +487,6 @@ function formatRupiah(num) {
     }).format(num || 0);
 }
 
-// Menu garis tiga (hamburger) di pojok
 function toggleMenuDrawer(forceState = null) {
     const drawer = document.getElementById('nav-drawer');
     const backdrop = document.getElementById('nav-drawer-backdrop');
@@ -528,4 +620,76 @@ function tambahPengeluaranAkun(e) {
 
     data.transaksi.unshift({
         id: Date.now(),
-  
+        tanggal,
+        jenis,
+        metode,
+        akun,
+        keterangan,
+        nominal,
+        hppTotal: 0
+    });
+
+    if (document.getElementById('pengeluaran-nominal')) document.getElementById('pengeluaran-nominal').value = 0;
+    if (document.getElementById('pengeluaran-ket')) document.getElementById('pengeluaran-ket').value = '';
+    saveData();
+}
+
+function exportData() {
+    const data = getData();
+    const slug = (data.namaUsaha || 'neruna-usaha').toLowerCase().replace(/\s+/g, '-');
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${slug}-neruna.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+function importData(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+        try {
+            const parsed = JSON.parse(reader.result);
+            if (parsed && Array.isArray(parsed.transaksi)) {
+                const current = getData();
+                store.workspaces[store.activeId] = {
+                    namaUsaha: parsed.namaUsaha || current.namaUsaha || '',
+                    email: current.email,
+                    passwordHash: current.passwordHash,
+                    terverifikasi: current.terverifikasi,
+                    kodeVerifikasi: '',
+                    infoBayar: parsed.infoBayar || current.infoBayar,
+                    bahan: Array.isArray(parsed.bahan) ? parsed.bahan : [],
+                    produk: Array.isArray(parsed.produk) ? parsed.produk : [],
+                    aset: Array.isArray(parsed.aset) ? parsed.aset : [],
+                    pesanan: Array.isArray(parsed.pesanan) ? parsed.pesanan : [],
+                    transaksi: parsed.transaksi,
+                    keranjang: []
+                };
+                saveData();
+            }
+        } catch {
+            alert('Berkas cadangan tidak sesuai format.');
+        }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+}
+
+function resetWorkspaceAktif() {
+    const data = getData();
+    const nama = data.namaUsaha || '';
+    const email = data.email;
+    const passwordHash = data.passwordHash;
+    const terverifikasi = data.terverifikasi;
+    const infoBayar = structuredClone(data.infoBayar);
+    if (!confirm('Kosongkan seluruh data transaksi, stok, dan menu pada ruang usaha ini? (Akun & login tetap dipertahankan)')) return;
+    store.workspaces[store.activeId] = buatUsahaKosong(nama, email, passwordHash, terverifikasi);
+    store.workspaces[store.activeId].infoBayar = infoBayar;
+    saveData();
+}
+
+mulaiListenerFirestore(store.activeId);
