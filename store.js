@@ -3,7 +3,7 @@ const AUTH_SESSION_KEY = 'neruna_active_session_v2';
 const BUYER_SESSION_KEY = 'neruna_buyer_id_v2';
 const kanalSinkron = ('BroadcastChannel' in window) ? new BroadcastChannel('neruna_sync_channel') : null;
 
-const EMAILJS_PUBLIC_KEY = '0XrOwvz7BRHTKax-0';
+const EMAILJS_PUBLIC_KEY = 'mLCGUf9uON6DiYKK4';
 const EMAILJS_SERVICE_ID = 'service_gqryds6';
 const EMAILJS_TEMPLATE_ID = 'template_3ybqvle';
 
@@ -22,13 +22,6 @@ function getBuyerId() {
         sessionStorage.setItem(BUYER_SESSION_KEY, buyerId);
     }
     return buyerId;
-}
-
-function resetSesiPembeliBaru() {
-    const baru = 'buyer_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
-    sessionStorage.setItem(BUYER_SESSION_KEY, baru);
-    notaAktifId = null;
-    if (typeof renderAll === 'function') renderAll();
 }
 
 async function kirimEmailVerifikasiAsli({ email, namaUsaha, kodeVerifikasi }) {
