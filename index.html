@@ -476,7 +476,8 @@
                             <button type="submit" class="w-full py-2.5 rounded-full bg-[#640a0a] text-white font-bold hover:bg-[#6a3742] transition">Simpan Aset</button>
                         </form>
                     </div>
-                     <div class="lg:col-span-2 soft-card rounded-2xl overflow-hidden">
+
+                    <div class="lg:col-span-2 soft-card rounded-2xl overflow-hidden">
                         <div class="px-5 py-3.5 bg-[#F7E8EA]/60 border-b border-[#640a0a]/15 font-editorial text-lg font-bold text-[#640a0a]">Daftar Aset & Penyusutan</div>
                         <div class="overflow-x-auto">
                             <table class="w-full text-left">
@@ -613,6 +614,7 @@
             </section>
         </main>
     </div>
+
     <div id="index-modal-bukti" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 border border-[#640a0a]/20">
             <div class="flex justify-between items-center">
@@ -623,9 +625,9 @@
         </div>
     </div>
 
-    <script src="js/store.js"></script>
-    <script src="js/bom.js"></script>
-    <script src="js/laporan.js"></script>
+    <script src="./store.js"></script>
+    <script src="./bom.js"></script>
+    <script src="./laporan.js"></script>
     <script type="module">
       import {
         auth,
@@ -638,7 +640,7 @@
         simpanDataTokoPublik,
         pantauPesananUmkm,
         konfirmasiLunasPesanan
-      } from "./js/firebase-config.js";
+      } from "./firebase-config.js";
 
       let uidAktif = null;
       let daftarPesananIndex = [];
@@ -732,8 +734,7 @@
         if (typeof saveData === "function") saveData(false);
         if (typeof renderAll === "function") renderAll();
       }
-
-      window.lihatBuktiIndex = function (idPesanan) {
+        window.lihatBuktiIndex = function (idPesanan) {
         const target = daftarPesananIndex.find((p) => (p.id || p.kode) === idPesanan);
         const modal = document.getElementById("index-modal-bukti");
         const img = document.getElementById("index-modal-bukti-img");
@@ -894,10 +895,11 @@
             errEl.classList.remove("hidden");
           }
         } finally {
-          if (btnEl) { btnEl.disabled = false; btnEl.innerText = "Daftar & Kirim Kode Verifikasi"; }
+          if (btnEl) { btnEl.disabled = false; btnEl.innerText = "Daftar & Kirim Tautan Verifikasi"; }
         }
       };
-        window.loginPortalUmkm = async function (e) {
+
+      window.loginPortalUmkm = async function (e) {
         if (e) e.preventDefault();
         const errEl = document.getElementById("umkm-login-error");
         const email = (document.getElementById("umkm-login-email")?.value || "").trim().toLowerCase();
@@ -965,13 +967,5 @@
         }
       });
     </script>
-    </script>
-<script src="./store.js"></script>
-<script src="./bom.js"></script>
-<script src="./laporan.js"></script>
-<script type="module">
-  import { ... } from "./firebase-config.js";
-</script>
-    
 </body>
 </html>
