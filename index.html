@@ -658,19 +658,27 @@
         return "Rp " + Number(angka || 0).toLocaleString("id-ID");
       }
 
-      function perbaruiLinkOrderIndex() {
+            function perbaruiLinkOrderIndex() {
         const data = typeof getData === "function" ? getData() : {};
         const nama = data?.namaUsaha || document.getElementById("nama-usaha")?.value || "NERUNA";
         const uid = uidAktif || auth.currentUser?.uid || "";
         const slug = data?.slug || (uid ? buatSlugUnikUmkm(nama, uid) : "");
         const param = slug || uid;
-        const url = new URL("order.html", window.location.href);
-        if (param) url.searchParams.set("umkm", param);
+
+        const orderUrl = new URL("order.html", window.location.href);
+        const katalogUrl = new URL("katalog.html", window.location.href);
+        if (param) {
+          orderUrl.searchParams.set("umkm", param);
+          katalogUrl.searchParams.set("umkm", param);
+        }
 
         const navLink = document.getElementById("index-link-order-pelanggan");
         const btnBaru = document.getElementById("index-btn-pesanan-baru");
-        if (navLink) navLink.href = url.toString();
-        if (btnBaru) btnBaru.href = url.toString();
+        const linkKatalog = document.querySelector('a[href^="katalog.html"]');
+
+        if (navLink) navLink.href = orderUrl.toString();
+        if (btnBaru) btnBaru.href = orderUrl.toString();
+        if (linkKatalog) linkKatalog.href = katalogUrl.toString();
       }
 
       async function sinkronkanTokoDariIndex() {
@@ -958,14 +966,18 @@
         if (typeof perbaruiStatusGerbangUmkm === "function") perbaruiStatusGerbangUmkm();
       };
 
-      pantauAuthFirebase(async (user) => {
-        if (user && user.emailVerified) {
+            pantauAuthFirebase(async (user) => {
+        if (user) {
           uidAktif = user.uid;
-          aktifkanListenerPesananIndex(user.uid);
-          await sinkronkanTokoDariIndex();
-          renderTabelPesananIndex();
+          perbaruiLinkOrderIndex();
+          if (user.emailVerified) {
+            aktifkanListenerPesananIndex(user.uid);
+            await sinkronkanTokoDariIndex();
+            renderTabelPesananIndex();
+          }
         }
       });
+
     </script>
 </body>
 </html>
