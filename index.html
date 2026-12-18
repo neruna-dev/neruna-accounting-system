@@ -622,5 +622,105 @@
     <script src="js/store.js"></script>
     <script src="js/bom.js"></script>
     <script src="js/laporan.js"></script>
+<script type="module">
+  import {
+    daftarFirebase,
+    loginFirebase,
+    kirimUlangVerifikasiFirebase,
+    logoutFirebase
+  } from "./js/firebase-config.js";
+
+  window.daftarAkunUmkm = async function (e) {
+    e.preventDefault();
+    const errEl = document.getElementById("daftar-error");
+    const btnEl = e.target.querySelector('button[type="submit"]');
+    const nama = (document.getElementById("daftar-nama-usaha")?.value || "").trim();
+    const email = (document.getElementById("daftar-email")?.value || "").trim().toLowerCase();
+    const pass = document.getElementById("daftar-password")?.value || "";
+    const konf = document.getElementById("daftar-konfirmasi")?.value || "";
+
+    if (!nama || !email) {
+      if (errEl) { errEl.innerText = "Nama usaha dan email wajib diisi."; errEl.classList.remove("hidden"); }
+      return;
+    }
+    if (pass.length < 6 || pass !== konf) {
+      if (errEl) { errEl.innerText = "Password minimal 6 karakter dan harus sama."; errEl.classList.remove("hidden"); }
+      return;
+    }
+
+    if (errEl) errEl.classList.add("hidden");
+    if (btnEl) { btnEl.disabled = true; btnEl.innerText = "Mendaftarkan..."; }
+
+    try {
+      await daftarFirebase({ namaUsaha: nama, email, password: pass });
+      if (typeof store !== "undefined" && typeof getData === "function") {
+        const data = getData();
+        data.namaUsaha = nama;
+        data.email = email;
+        data.terverifikasi = false;
+        if (typeof saveData === "function") saveData(false);
+      }
+      if (document.getElementById("verif-email-tujuan")) {
+        document.getElementById("verif-email-tujuan").innerText = email;
+      }
+      if (typeof setModeGerbang === "function") setModeGerbang("verifikasi");
+      alert(`Akun dibuat! Link verifikasi sudah dikirim ke ${email}. Klik link di email lalu login.`);
+    } catch (err) {
+      if (errEl) {
+        errEl.innerText = err?.message || "Gagal daftar di Firebase.";
+        errEl.classList.remove("hidden");
+      }
+    } finally {
+      if (btnEl) { btnEl.disabled = false; btnEl.innerText = "Daftar & Kirim Kode Verifikasi"; }
+    }
+  };
+
+  window.loginPortalUmkm = async function (e) {
+    if (e) e.preventDefault();
+    const errEl = document.getElementById("umkm-login-error");
+    const email = (document.getElementById("umkm-login-email")?.value || "").trim().toLowerCase();
+    const password = document.getElementById("umkm-login-password")?.value || "";
+
+    if (errEl) errEl.classList.add("hidden");
+    try {
+      const { user, profile } = await loginFirebase({ email, password });
+      if (typeof store !== "undefined" && typeof AUTH_SESSION_KEY !== "undefined") {
+        const wsId = user.uid;
+        store.workspaces[wsId] = {
+          ...(store.workspaces[store.activeId] || {}),
+          namaUsaha: profile?.namaUsaha || store.workspaces[store.activeId]?.namaUsaha || "NERUNA",
+          email: user.email,
+          terverifikasi: true
+        };
+        store.activeId = wsId;
+        sessionStorage.setItem(AUTH_SESSION_KEY, wsId);
+        if (typeof saveData === "function") saveData(false);
+      }
+      if (typeof perbaruiStatusGerbangUmkm === "function") perbaruiStatusGerbangUmkm();
+      if (typeof renderAll === "function") renderAll();
+    } catch (err) {
+      if (errEl) {
+        errEl.innerText = err?.message || "Login gagal.";
+        errEl.classList.remove("hidden");
+      }
+    }
+  };
+
+  window.kirimUlangKodeVerifikasi = async function () {
+    try {
+      await kirimUlangVerifikasiFirebase();
+      alert("Link verifikasi dikirim ulang. Cek Inbox atau Spam.");
+    } catch (err) {
+      alert(err?.message || "Gagal kirim ulang verifikasi.");
+    }
+  };
+
+  window.kunciPortalUmkm = async function () {
+    await logoutFirebase();
+    if (typeof AUTH_SESSION_KEY !== "undefined") sessionStorage.removeItem(AUTH_SESSION_KEY);
+    if (typeof setModeGerbang === "function") setModeGerbang("login");
+    if (typeof perbaruiStatusGerbangUmkm === "function") perbaruiStatusGerbangUmkm();
+  };
+</script>
 </body>
 </html>
