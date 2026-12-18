@@ -612,10 +612,334 @@
         }
       });
     </script>
-    <script src="./auth-daftar.js"></script>
+        <script src="./auth-daftar.js"></script>
     <script src="./store.js"></script>
     <script src="./bom.js"></script>
     <script src="./laporan.js"></script>
+    <script type="module">
+      import {
+        auth,
+        daftarFirebase,
+        loginFirebase,
+        kirimUlangVerifikasiFirebase,
+        logoutFirebase,
+        pantauAuthFirebase,
+        buatSlugUnikUmkm,
+        simpanDataTokoPublik,
+        pantauPesananUmkm,
+        konfirmasiLunasPesanan
+      } from "./firebase-config.js";
+
+      let uidAktif = null;
+      let slugAktif = "";
+      let daftarPesananRealtime = [];
+      let unsubPesananKatalog = null;
+
+      function escapeHtml(teks = "") {
+        return String(teks)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function formatRupiah(angka = 0) {
+        return "Rp " + Number(angka || 0).toLocaleString("id-ID");
+      }
+
+      function perbaruiTampilanLinkOrder() {
+        const data = typeof getData === "function" ? getData() : {};
+        const nama = data?.namaUsaha || document.getElementById("katalog-nama-input")?.value || "NERUNA";
+        const uid = uidAktif || auth.currentUser?.uid || "";
+        const slug = slugAktif || data?.slug || (uid ? buatSlugUnikUmkm(nama, uid) : "");
+        const param = slug || uid;
+        const url = new URL("order.html", window.location.href);
+        if (param) url.searchParams.set("umkm", param);
+
+        const linkEl = document.getElementById("link-order-pelanggan");
+        const teksEl = document.getElementById("teks-link-order-umkm");
+        if (linkEl) linkEl.href = url.toString();
+        if (teksEl) teksEl.innerText = url.toString();
+      }
+
+      window.salinLinkOrderUmkm = async function () {
+        perbaruiTampilanLinkOrder();
+        const link = document.getElementById("teks-link-order-umkm")?.innerText || "";
+        if (!link) return;
+
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(link);
+            alert("Link pesanan UMKM berhasil disalin: " + link);
+            return;
+          }
+        } catch {
+          // lanjut ke fallback manual
+        }
+
+        const tempInput = document.createElement("textarea");
+        tempInput.value = link;
+        tempInput.setAttribute("readonly", "");
+        tempInput.style.position = "fixed";
+        tempInput.style.left = "-9999px";
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        const berhasil = document.execCommand("copy");
+        document.body.removeChild(tempInput);
+
+        if (berhasil) {
+          alert("Link pesanan UMKM berhasil disalin: " + link);
+        } else {
+          window.prompt("Salin link pesanan UMKM berikut:", link);
+        }
+      };
+
+      async function sinkronkanTokoKeCloud() {
+        const uid = uidAktif || auth.currentUser?.uid;
+        if (!uid || typeof getData !== "function") {
+          perbaruiTampilanLinkOrder();
+          return;
+        }
+        const data = getData();
+        const namaUsaha = data.namaUsaha || document.getElementById("katalog-nama-input")?.value || "NERUNA";
+        const slug = buatSlugUnikUmkm(namaUsaha, uid);
+        slugAktif = slug;
+        data.slug = slug;
+        if (typeof saveData === "function") saveData(false);
+
+        await simpanDataTokoPublik(uid, {
+          namaUsaha,
+          slug,
+          infoPembayaran: data.infoPembayaran || {},
+          produkKatalog: data.produkKatalog || data.bomProduk || []
+        });
+        perbaruiTampilanLinkOrder();
+      }
+
+      window.simpanNamaUsahaKatalog = async function (inputId) {
+        if (typeof simpanNamaUsaha === "function") simpanNamaUsaha(inputId);
+        await sinkronkanTokoKeCloud();
+      };
+
+      window.simpanInfoPembayaranKatalog = async function (e) {
+        if (typeof simpanInfoPembayaran === "function") simpanInfoPembayaran(e);
+        await sinkronkanTokoKeCloud();
+        alert("Info pembayaran tersimpan dan tersinkronkan ke halaman order pelanggan.");
+      };
+
+      window.simpanProdukBOMKatalog = async function () {
+        if (typeof simpanProdukBOM === "function") simpanProdukBOM();
+        await sinkronkanTokoKeCloud();
+      };
+
+      function renderRingkasanDanPesananKatalog() {
+        const totalEl = document.getElementById("katalog-stat-total");
+        const menungguEl = document.getElementById("katalog-stat-menunggu");
+        const lunasEl = document.getElementById("katalog-stat-lunas");
+        const omzetEl = document.getElementById("katalog-stat-omzet");
+        const tbody = document.getElementById("tabel-pesanan-katalog");
+
+        const list = Array.isArray(daftarPesananRealtime) ? daftarPesananRealtime : [];
+        const lunasList = list.filter((p) => p.lunas === true || p.status === "Lunas");
+        const menungguList = list.filter((p) => !(p.lunas === true || p.status === "Lunas"));
+        const omzetLunas = lunasList.reduce((acc, p) => acc + Number(p.totalBayar || 0), 0);
+
+        if (totalEl) totalEl.innerText = String(list.length);
+        if (menungguEl) menungguEl.innerText = String(menungguList.length);
+        if (lunasEl) lunasEl.innerText = String(lunasList.length);
+        if (omzetEl) omzetEl.innerText = formatRupiah(omzetLunas);
+
+        if (!tbody) return;
+        if (list.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-6 text-center text-[#6a3742]">Belum ada pesanan masuk untuk usaha ini.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = list.map((p) => {
+          const idPesanan = p.id || p.kode;
+          const sudahLunas = Boolean(p.lunas === true || p.status === "Lunas");
+          const itemRingkas = (p.items || []).map((i) => `${escapeHtml(i.nama)} (x${Number(i.qty || 0)})`).join(", ") || "-";
+
+          return `
+            <tr>
+              <td class="px-4 py-3 align-top">
+                <p class="font-extrabold text-[#640a0a]">${escapeHtml(p.kode || idPesanan)}</p>
+                ${p.kodeUnik ? `<span class="inline-block mt-1 px-2 py-0.5 rounded bg-[#F7E8EA] text-[#640a0a] text-[10px] font-bold">Unik: ${escapeHtml(p.kodeUnik)}</span>` : ""}
+              </td>
+              <td class="px-4 py-3 align-top space-y-1">
+                <p class="font-bold text-[#2A1619]">${escapeHtml(p.namaPelanggan || "Pelanggan")} • <span class="text-[#6a3742] font-semibold">${escapeHtml(p.metodeBayar || "-")}</span></p>
+                <p class="text-[11px] text-[#6a3742]">${itemRingkas}</p>
+                ${p.refBayar ? `<p class="text-[10px] text-[#640a0a]">Ref: ${escapeHtml(p.refBayar)}</p>` : ""}
+                ${p.buktiBayarUrl ? `<button type="button" onclick="lihatBuktiBayar('${escapeHtml(idPesanan)}')" class="text-[11px] font-bold text-[#640a0a] underline">Lihat Bukti Bayar</button>` : `<span class="text-[10px] text-[#6a3742]">Tanpa lampiran foto bukti</span>`}
+              </td>
+              <td class="px-4 py-3 align-top text-right font-extrabold text-[#640a0a] tabular-nums">${formatRupiah(p.totalBayar || 0)}</td>
+              <td class="px-4 py-3 align-top text-center">
+                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${sudahLunas ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">
+                  ${sudahLunas ? "Lunas" : "Menunggu Konfirmasi"}
+                </span>
+              </td>
+              <td class="px-4 py-3 align-top text-center">
+                ${sudahLunas
+                  ? `<span class="text-[11px] font-bold text-emerald-800">Terkonfirmasi</span>`
+                  : `<button type="button" onclick="konfirmasiPembayaranPenjual('${escapeHtml(idPesanan)}')" class="px-3 py-1.5 rounded-full bg-[#640a0a] text-white font-bold text-[11px] hover:bg-[#6a3742] btn-press">Konfirmasi Lunas</button>`
+                }
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      window.lihatBuktiBayar = function (idPesanan) {
+        const target = daftarPesananRealtime.find((p) => (p.id || p.kode) === idPesanan);
+        const modal = document.getElementById("modal-bukti-bayar");
+        const img = document.getElementById("modal-bukti-img");
+        if (!target?.buktiBayarUrl || !modal || !img) return;
+        img.src = target.buktiBayarUrl;
+        modal.classList.remove("hidden");
+      };
+
+      window.tutupModalBukti = function () {
+        document.getElementById("modal-bukti-bayar")?.classList.add("hidden");
+      };
+
+      window.konfirmasiPembayaranPenjual = async function (idPesanan) {
+        const uid = uidAktif || auth.currentUser?.uid;
+        if (!uid || !idPesanan) return;
+        try {
+          await konfirmasiLunasPesanan(uid, idPesanan);
+        } catch (err) {
+          alert(err?.message || "Gagal mengonfirmasi pembayaran lunas.");
+        }
+      };
+
+      function aktifkanListenerPesanan(uid) {
+        if (unsubPesananKatalog) unsubPesananKatalog();
+        unsubPesananKatalog = pantauPesananUmkm(uid, (list) => {
+          daftarPesananRealtime = list;
+          renderRingkasanDanPesananKatalog();
+        });
+      }
+
+      window.daftarAkunUmkm = async function (e) {
+        e.preventDefault();
+        const errEl = document.getElementById("daftar-error");
+        const btnEl = e.target.querySelector('button[type="submit"]');
+        const nama = (document.getElementById("daftar-nama-usaha")?.value || "").trim();
+        const email = (document.getElementById("daftar-email")?.value || "").trim().toLowerCase();
+        const pass = document.getElementById("daftar-password")?.value || "";
+        const konf = document.getElementById("daftar-konfirmasi")?.value || "";
+
+        if (!nama || !email) {
+          if (errEl) { errEl.innerText = "Nama usaha dan email wajib diisi."; errEl.classList.remove("hidden"); }
+          return;
+        }
+        if (pass.length < 6 || pass !== konf) {
+          if (errEl) { errEl.innerText = "Password minimal 6 karakter dan harus sama."; errEl.classList.remove("hidden"); }
+          return;
+        }
+
+        if (errEl) errEl.classList.add("hidden");
+        if (btnEl) { btnEl.disabled = true; btnEl.innerText = "Mendaftarkan..."; }
+
+        try {
+          const user = await daftarFirebase({ namaUsaha: nama, email, password: pass });
+          const slug = buatSlugUnikUmkm(nama, user.uid);
+          if (typeof store !== "undefined" && typeof getData === "function") {
+            const data = getData();
+            data.namaUsaha = nama;
+            data.slug = slug;
+            data.email = email;
+            data.terverifikasi = false;
+            if (typeof saveData === "function") saveData(false);
+          }
+          if (document.getElementById("verif-email-tujuan")) {
+            document.getElementById("verif-email-tujuan").innerText = email;
+          }
+          if (typeof setModeGerbang === "function") setModeGerbang("verifikasi");
+          alert(`Akun dibuat! Link verifikasi sudah dikirim ke ${email}. Klik link di email lalu login.`);
+        } catch (err) {
+          if (errEl) {
+            errEl.innerText = err?.message || "Gagal daftar di Firebase.";
+            errEl.classList.remove("hidden");
+          }
+        } finally {
+          if (btnEl) { btnEl.disabled = false; btnEl.innerText = "Daftar & Kirim Kode Verifikasi"; }
+        }
+      };
+
+      window.loginPortalUmkm = async function (e) {
+        if (e) e.preventDefault();
+        const errEl = document.getElementById("umkm-login-error");
+        const email = (document.getElementById("umkm-login-email")?.value || "").trim().toLowerCase();
+        const password = document.getElementById("umkm-login-password")?.value || "";
+
+        if (errEl) errEl.classList.add("hidden");
+        try {
+          const { user, profile } = await loginFirebase({ email, password });
+          uidAktif = user.uid;
+          slugAktif = profile?.slug || buatSlugUnikUmkm(profile?.namaUsaha || "NERUNA", user.uid);
+
+          if (typeof store !== "undefined" && typeof AUTH_SESSION_KEY !== "undefined") {
+            const wsId = user.uid;
+            store.workspaces[wsId] = {
+              ...(store.workspaces[store.activeId] || {}),
+              namaUsaha: profile?.namaUsaha || store.workspaces[store.activeId]?.namaUsaha || "NERUNA",
+              slug: slugAktif,
+              email: user.email,
+              terverifikasi: true
+            };
+            store.activeId = wsId;
+            sessionStorage.setItem(AUTH_SESSION_KEY, wsId);
+            if (typeof saveData === "function") saveData(false);
+          }
+
+          aktifkanListenerPesanan(user.uid);
+          await sinkronkanTokoKeCloud();
+
+          if (typeof perbaruiStatusGerbangUmkm === "function") perbaruiStatusGerbangUmkm();
+          if (typeof renderAll === "function") renderAll();
+          renderRingkasanDanPesananKatalog();
+        } catch (err) {
+          if (errEl) {
+            errEl.innerText = err?.message || "Login gagal.";
+            errEl.classList.remove("hidden");
+          }
+        }
+      };
+
+      window.kirimUlangKodeVerifikasi = async function () {
+        try {
+          await kirimUlangVerifikasiFirebase();
+          alert("Link verifikasi dikirim ulang. Cek Inbox atau Spam.");
+        } catch (err) {
+          alert(err?.message || "Gagal kirim ulang verifikasi.");
+        }
+      };
+
+      window.kunciPortalUmkm = async function () {
+        if (unsubPesananKatalog) unsubPesananKatalog();
+        uidAktif = null;
+        slugAktif = "";
+        daftarPesananRealtime = [];
+        await logoutFirebase();
+        if (typeof AUTH_SESSION_KEY !== "undefined") sessionStorage.removeItem(AUTH_SESSION_KEY);
+        if (typeof setModeGerbang === "function") setModeGerbang("login");
+        if (typeof perbaruiStatusGerbangUmkm === "function") perbaruiStatusGerbangUmkm();
+      };
+
+      pantauAuthFirebase(async (user) => {
+        perbaruiTampilanLinkOrder();
+        if (user) {
+          uidAktif = user.uid;
+          perbaruiTampilanLinkOrder();
+          if (user.emailVerified) {
+            aktifkanListenerPesanan(user.uid);
+            await sinkronkanTokoKeCloud();
+            renderRingkasanDanPesananKatalog();
+          }
+        }
+      });
+    </script>
     <script>
     function toggleMenuKatalog(force = null) {
         const panel = document.getElementById('menu-katalog-panel');
