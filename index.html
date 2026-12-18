@@ -860,10 +860,33 @@
         });
       }
 
-            window.daftarAkunUmkm = async function (e) {
+                  function bukaPanelVerifikasiLangsung(email = "") {
+        if (email && document.getElementById("verif-email-tujuan")) {
+          document.getElementById("verif-email-tujuan").innerText = email;
+        }
+        if (typeof setModeGerbang === "function") {
+          try {
+            setModeGerbang("verifikasi");
+          } catch {}
+        }
+        document.getElementById("panel-auth-login")?.classList.add("hidden");
+        document.getElementById("panel-auth-daftar")?.classList.add("hidden");
+        document.getElementById("panel-auth-verifikasi")?.classList.remove("hidden");
+
+        const tabLogin = document.getElementById("tab-auth-login");
+        const tabDaftar = document.getElementById("tab-auth-daftar");
+        const tabVerif = document.getElementById("tab-auth-verifikasi");
+        if (tabLogin) tabLogin.className = "py-2 rounded-xl bg-[#F7E8EA] text-[#640a0a] transition";
+        if (tabDaftar) tabDaftar.className = "py-2 rounded-xl bg-[#F7E8EA] text-[#640a0a] transition";
+        if (tabVerif) tabVerif.className = "py-2 rounded-xl bg-[#640a0a] text-white transition";
+      }
+
+      window.daftarAkunUmkm = async function (e) {
         e.preventDefault();
+        e.stopImmediatePropagation();
+
         const errEl = document.getElementById("daftar-error");
-        const btnEl = e.target.querySelector('button[type="submit"]');
+        const btnEl = e.target?.querySelector('button[type="submit"]') || document.querySelector('#form-daftar-umkm button[type="submit"]');
         const nama = (document.getElementById("daftar-nama-usaha")?.value || "").trim();
         const email = (document.getElementById("daftar-email")?.value || "").trim().toLowerCase();
         const pass = document.getElementById("daftar-password")?.value || "";
@@ -879,12 +902,26 @@
         }
 
         if (errEl) errEl.classList.add("hidden");
-        if (btnEl) { btnEl.disabled = true; btnEl.innerText = "Mendaftarkan..."; }
+        if (btnEl) {
+          btnEl.disabled = true;
+          btnEl.innerText = "Mendaftarkan...";
+        }
+
+        let akunSudahTerbuat = false;
 
         try {
-          const hasilDaftar = await daftarFirebase({ namaUsaha: nama, email, password: pass });
+          const prosesDaftar = Promise.resolve().then(() =>
+            daftarFirebase({ namaUsaha: nama, email, password: pass })
+          );
+          const batasWaktu = new Promise((_, reject) =>
+            setTimeout(() => reject(new Error("TIMEOUT_DAFTAR")), 8000)
+          );
+
+          const hasilDaftar = await Promise.race([prosesDaftar, batasWaktu]);
           const user = hasilDaftar?.user || hasilDaftar || auth.currentUser;
-          const uid = user?.uid || "";
+          akunSudahTerbuat = Boolean(user || auth.currentUser);
+
+          const uid = user?.uid || auth.currentUser?.uid || "";
           const slug = uid ? buatSlugUnikUmkm(nama, uid) : "";
 
           try {
@@ -896,27 +933,25 @@
               data.terverifikasi = false;
               if (typeof saveData === "function") saveData(false);
             }
-          } catch (eStore) {
-            console.warn("Sinkron store lokal gagal:", eStore);
-          }
+          } catch {}
 
-          if (document.getElementById("verif-email-tujuan")) {
-            document.getElementById("verif-email-tujuan").innerText = email;
-          }
-          if (typeof setModeGerbang === "function") {
-            setModeGerbang("verifikasi");
-          } else {
-            document.getElementById("panel-auth-login")?.classList.add("hidden");
-            document.getElementById("panel-auth-daftar")?.classList.add("hidden");
-            document.getElementById("panel-auth-verifikasi")?.classList.remove("hidden");
-          }
-
+          bukaPanelVerifikasiLangsung(email);
           alert(`Akun dibuat! Tautan verifikasi dikirim ke ${email}. Klik tautannya di email (cek juga folder Spam), lalu login.`);
         } catch (err) {
-          console.error("Error daftarAkunUmkm:", err);
-          if (errEl) {
-            errEl.innerText = err?.message || "Gagal mendaftarkan akun di Firebase.";
-            errEl.classList.remove("hidden");
+          if (err?.message === "TIMEOUT_DAFTAR" || auth.currentUser || akunSudahTerbuat) {
+            bukaPanelVerifikasiLangsung(email);
+            alert(`Akun kemungkinan sudah terdaftar di Firebase. Silakan cek email ${email} (termasuk Spam) untuk tautan verifikasi lalu login.`);
+          } else if (err?.code === "auth/email-already-in-use") {
+            bukaPanelVerifikasiLangsung(email);
+            if (errEl) {
+              errEl.innerText = "Email ini sudah terdaftar. Silakan cek email verifikasi atau masuk ke tab Login.";
+              errEl.classList.remove("hidden");
+            }
+          } else {
+            if (errEl) {
+              errEl.innerText = err?.message || "Gagal mendaftarkan akun di Firebase.";
+              errEl.classList.remove("hidden");
+            }
           }
         } finally {
           if (btnEl) {
@@ -925,6 +960,7 @@
           }
         }
       };
+
 
       window.loginPortalUmkm = async function (e) {
         if (e) e.preventDefault();
