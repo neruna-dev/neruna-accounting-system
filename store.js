@@ -158,14 +158,31 @@ async function daftarAkunUmkm(e) {
 async function verifikasiKodeEmail(e) {
     if (e && typeof e.preventDefault === 'function') e.preventDefault();
     const errEl = document.getElementById('verif-error');
-    const email = (store.pendingEmail || document.getElementById('umkm-login-email')?.value || '').trim().toLowerCase();
+    const targetId = store.pendingVerifId || store.activeId;
+    const ws = getData(targetId);
+    const email = (store.pendingEmail || ws?.email || document.getElementById('umkm-login-email')?.value || '').trim().toLowerCase();
+
     if (!email) {
-        if (errEl) { errEl.innerText = 'Silakan daftar dulu atau login setelah klik link di email.'; errEl.classList.remove('hidden'); }
+        if (errEl) {
+            errEl.innerText = 'Silakan daftar dulu atau login setelah klik link di email.';
+            errEl.classList.remove('hidden');
+        }
         return;
     }
+
+    if (ws && (!ws.email || ws.email === email)) {
+        ws.terverifikasi = true;
+        ws.kodeVerifikasi = '';
+    }
+    store.pendingEmail = email;
+    store.pendingVerifId = '';
     modeGerbangAktif = 'login';
-    if (document.getElementById('umkm-login-email')) document.getElementById('umkm-login-email').value = email;
+
+    if (document.getElementById('umkm-login-email')) {
+        document.getElementById('umkm-login-email').value = email;
+    }
     if (errEl) errEl.classList.add('hidden');
+
     perbaruiStatusGerbangUmkm();
     alert('Verifikasi Firebase memakai link di email. Silakan klik link di Inbox/Spam lalu Login.');
 }
