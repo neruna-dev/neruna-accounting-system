@@ -61,14 +61,18 @@ export async function daftarFirebase({ namaUsaha, email, password }) {
 
   const slug = buatSlugUnikUmkm(cleanNama, cred.user.uid);
 
-  await setDoc(doc(db, "workspaces", cred.user.uid), {
-    ownerUid: cred.user.uid,
-    slug,
-    namaUsaha: cleanNama,
-    email: cleanEmail,
-    terverifikasi: false,
-    createdAt: serverTimestamp()
-  }, { merge: true });
+  try {
+    await setDoc(doc(db, "workspaces", cred.user.uid), {
+      ownerUid: cred.user.uid,
+      slug,
+      namaUsaha: cleanNama,
+      email: cleanEmail,
+      terverifikasi: false,
+      createdAt: serverTimestamp()
+    }, { merge: true });
+  } catch (err) {
+    console.warn("Simpan profil awal workspace saat daftar:", err);
+  }
 
   return cred.user;
 }
@@ -83,21 +87,39 @@ export async function loginFirebase({ email, password }) {
   }
 
   const ref = doc(db, "workspaces", cred.user.uid);
-  const snapAwal = await getDoc(ref);
-  const dataAwal = snapAwal.exists() ? snapAwal.data() : {};
+  let dataAwal = {};
+  try {
+    const snapAwal = await getDoc(ref);
+    if (snapAwal.exists()) dataAwal = snapAwal.data();
+  } catch (err) {
+    console.warn("Baca profil workspace awal:", err);
+  }
+
   const namaUsaha = dataAwal.namaUsaha || "NERUNA";
   const slug = dataAwal.slug || buatSlugUnikUmkm(namaUsaha, cred.user.uid);
-
-  await setDoc(ref, {
+  let profileData = {
     ownerUid: cred.user.uid,
     namaUsaha,
     slug,
-    terverifikasi: true,
-    lastLoginAt: serverTimestamp()
-  }, { merge: true });
+    terverifikasi: true
+  };
 
-  const snap = await getDoc(ref);
-  return { user: cred.user, profile: snap.exists() ? snap.data() : null };
+  try {
+    await setDoc(ref, {
+      ownerUid: cred.user.uid,
+      namaUsaha,
+      slug,
+      terverifikasi: true,
+      lastLoginAt: serverTimestamp()
+    }, { merge: true });
+
+    const snap = await getDoc(ref);
+    if (snap.exists()) profileData = snap.data();
+  } catch (err) {
+    console.warn("Simpan status login workspace:", err);
+  }
+
+  return { user: cred.user, profile: profileData };
 }
 
 export async function kirimUlangVerifikasiFirebase() {
@@ -118,8 +140,14 @@ export function pantauAuthFirebase(callback) {
 export async function simpanDataTokoPublik(uid, payload = {}) {
   if (!uid) throw new Error("UID usaha tidak ditemukan.");
   const ref = doc(db, "workspaces", uid);
-  const snap = await getDoc(ref);
-  const existing = snap.exists() ? snap.data() : {};
+  let existing = {};
+  try {
+    const snap = await getDoc(ref);
+    if (snap.exists()) existing = snap.data();
+  } catch (err) {
+    console.warn("Baca data toko sebelum simpan:", err);
+  }
+
   const namaUsaha = payload.namaUsaha ?? existing.namaUsaha ?? "NERUNA";
   const slug = payload.slug || existing.slug || buatSlugUnikUmkm(namaUsaha, uid);
 
