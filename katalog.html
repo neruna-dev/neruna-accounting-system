@@ -666,8 +666,7 @@
         }
       });
     </script>
-        <script src="./auth-daftar.js"></script>
-    <script src="./store.js"></script>
+        <script src="./store.js"></script>
     <script src="./bom.js"></script>
     <script src="./laporan.js"></script>
     <script type="module">
@@ -682,7 +681,7 @@
         simpanDataTokoPublik,
         pantauPesananUmkm,
         konfirmasiLunasPesanan
-      } from "./firebase-config.js";
+      } from "./js/firebase-config.js";
 
       let uidAktif = null;
       let slugAktif = "";
@@ -874,10 +873,35 @@
         });
       }
 
+      function bukaPanelVerifikasiLangsung(email = "") {
+        if (email && document.getElementById("verif-email-tujuan")) {
+          document.getElementById("verif-email-tujuan").innerText = email;
+        }
+        if (typeof setModeGerbang === "function") {
+          try {
+            setModeGerbang("verifikasi");
+          } catch {}
+        }
+        document.getElementById("panel-auth-login")?.classList.add("hidden");
+        document.getElementById("panel-auth-daftar")?.classList.add("hidden");
+        document.getElementById("panel-auth-verifikasi")?.classList.remove("hidden");
+
+        const tabLogin = document.getElementById("tab-auth-login");
+        const tabDaftar = document.getElementById("tab-auth-daftar");
+        const tabVerif = document.getElementById("tab-auth-verifikasi");
+        if (tabLogin) tabLogin.className = "py-2 rounded-xl bg-[#F7E8EA] text-[#640a0a] transition";
+        if (tabDaftar) tabDaftar.className = "py-2 rounded-xl bg-[#F7E8EA] text-[#640a0a] transition";
+        if (tabVerif) tabVerif.className = "py-2 rounded-xl bg-[#640a0a] text-white transition";
+      }
+
       window.daftarAkunUmkm = async function (e) {
-        e.preventDefault();
+        if (e) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        }
+
         const errEl = document.getElementById("daftar-error");
-        const btnEl = e.target.querySelector('button[type="submit"]');
+        const btnEl = e?.target?.querySelector?.('button[type="submit"]') || document.querySelector('#form-daftar-umkm button[type="submit"]');
         const nama = (document.getElementById("daftar-nama-usaha")?.value || "").trim();
         const email = (document.getElementById("daftar-email")?.value || "").trim().toLowerCase();
         const pass = document.getElementById("daftar-password")?.value || "";
@@ -893,31 +917,64 @@
         }
 
         if (errEl) errEl.classList.add("hidden");
-        if (btnEl) { btnEl.disabled = true; btnEl.innerText = "Mendaftarkan..."; }
+        if (btnEl) {
+          btnEl.disabled = true;
+          btnEl.innerText = "Mendaftarkan...";
+        }
+
+        let akunSudahTerbuat = false;
 
         try {
-          const user = await daftarFirebase({ namaUsaha: nama, email, password: pass });
-          const slug = buatSlugUnikUmkm(nama, user.uid);
-          if (typeof store !== "undefined" && typeof getData === "function") {
-            const data = getData();
-            data.namaUsaha = nama;
-            data.slug = slug;
-            data.email = email;
-            data.terverifikasi = false;
-            if (typeof saveData === "function") saveData(false);
-          }
-          if (document.getElementById("verif-email-tujuan")) {
-            document.getElementById("verif-email-tujuan").innerText = email;
-          }
-          if (typeof setModeGerbang === "function") setModeGerbang("verifikasi");
-          alert(`Akun dibuat! Link verifikasi sudah dikirim ke ${email}. Klik link di email lalu login.`);
+          const prosesDaftar = Promise.resolve().then(() =>
+            daftarFirebase({ namaUsaha: nama, email, password: pass })
+          );
+          const batasWaktu = new Promise((_, reject) =>
+            setTimeout(() => reject(new Error("TIMEOUT_DAFTAR")), 8000)
+          );
+
+          const hasilDaftar = await Promise.race([prosesDaftar, batasWaktu]);
+          const user = hasilDaftar?.user || hasilDaftar || auth.currentUser;
+          akunSudahTerbuat = Boolean(user || auth.currentUser);
+
+          const uid = user?.uid || auth.currentUser?.uid || "";
+          const slug = uid ? buatSlugUnikUmkm(nama, uid) : "";
+          if (slug) slugAktif = slug;
+
+          try {
+            if (typeof store !== "undefined" && typeof getData === "function") {
+              const data = getData();
+              data.namaUsaha = nama;
+              if (slug) data.slug = slug;
+              data.email = email;
+              data.terverifikasi = false;
+              if (typeof saveData === "function") saveData(false);
+            }
+          } catch {}
+
+          perbaruiTampilanLinkOrder();
+          bukaPanelVerifikasiLangsung(email);
+          alert(`Akun dibuat! Tautan verifikasi dikirim ke ${email}. Klik tautannya di email (cek juga folder Spam), lalu login.`);
         } catch (err) {
-          if (errEl) {
-            errEl.innerText = err?.message || "Gagal daftar di Firebase.";
-            errEl.classList.remove("hidden");
+          if (err?.message === "TIMEOUT_DAFTAR" || auth.currentUser || akunSudahTerbuat) {
+            bukaPanelVerifikasiLangsung(email);
+            alert(`Akun kemungkinan sudah terdaftar di Firebase. Silakan cek email ${email} (termasuk Spam) untuk tautan verifikasi lalu login.`);
+          } else if (err?.code === "auth/email-already-in-use") {
+            bukaPanelVerifikasiLangsung(email);
+            if (errEl) {
+              errEl.innerText = "Email ini sudah terdaftar. Silakan cek email verifikasi atau masuk ke tab Login.";
+              errEl.classList.remove("hidden");
+            }
+          } else {
+            if (errEl) {
+              errEl.innerText = err?.message || "Gagal mendaftarkan akun di Firebase.";
+              errEl.classList.remove("hidden");
+            }
           }
         } finally {
-          if (btnEl) { btnEl.disabled = false; btnEl.innerText = "Daftar & Kirim Kode Verifikasi"; }
+          if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.innerText = "Daftar & Kirim Tautan Verifikasi";
+          }
         }
       };
 
@@ -947,6 +1004,7 @@
             if (typeof saveData === "function") saveData(false);
           }
 
+          perbaruiTampilanLinkOrder();
           aktifkanListenerPesanan(user.uid);
           await sinkronkanTokoKeCloud();
 
@@ -995,30 +1053,30 @@
       });
     </script>
     <script>
-    function toggleMenuKatalog(force = null) {
+      function toggleMenuKatalog(force = null) {
         const panel = document.getElementById('menu-katalog-panel');
         if (!panel) return;
         const mauBuka = force !== null ? force : panel.classList.contains('hidden');
         panel.classList.toggle('hidden', !mauBuka);
-    }
+      }
 
-    function bukaBagianKatalog(namaBagian) {
+      function bukaBagianKatalog(namaBagian) {
         document.querySelectorAll('.katalog-bagian').forEach(el => {
-            el.classList.add('hidden');
+          el.classList.add('hidden');
         });
         document.getElementById('bagian-katalog-' + namaBagian)?.classList.remove('hidden');
 
         ['ringkasan', 'menu', 'bayar'].forEach(k => {
-            const btn = document.getElementById('btn-bagian-' + k);
-            if (!btn) return;
-            const aktif = k === namaBagian;
-            btn.className = aktif
-                ? 'px-4 py-2 rounded-xl bg-[#640a0a] text-white'
-                : 'px-4 py-2 rounded-xl bg-[#F7E8EA] text-[#640a0a]';
+          const btn = document.getElementById('btn-bagian-' + k);
+          if (!btn) return;
+          const aktif = k === namaBagian;
+          btn.className = aktif
+            ? 'px-4 py-2 rounded-xl bg-[#640a0a] text-white'
+            : 'px-4 py-2 rounded-xl bg-[#F7E8EA] text-[#640a0a]';
         });
 
         toggleMenuKatalog(false);
-    }
+      }
     </script>
 </body>
 </html>
